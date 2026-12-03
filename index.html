@@ -367,8 +367,26 @@ table.st-t td.l{text-align:left}
 td.cpy{cursor:pointer;user-select:all;-webkit-user-select:all}
 td.cpy:hover{background:var(--seal-soft) !important}
 
+
+/* ტელეფონი: შიდა მენიუ — ხატულების ბადე (ტელეფონის მთავარი ეკრანივით) */
+#v-menu{position:relative;z-index:1}
+.appGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 8px;padding:8px 0 30px}
+.appTile{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;color:#fff;min-width:0;position:relative;-webkit-tap-highlight-color:transparent}
+.appTile .ico{width:68px;height:68px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;box-shadow:0 6px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .12s}
+.appTile:active .ico{transform:scale(.92)}
+.appTile .lb{font-size:12.5px;font-weight:600;line-height:1.25;text-align:center;color:#fff;max-width:100%;overflow-wrap:anywhere;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.appTile .ibxBadge{position:absolute;top:-4px;right:calc(50% - 44px);background:#d0342c;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px;border:2px solid #001830}
+.menuHead{display:flex;align-items:center;gap:12px;margin:2px 0 18px;color:#fff;font-size:18px;font-weight:700}
+.menuHead svg{width:34px;height:34px;background:#fff;border-radius:10px;padding:4px}
 @media(max-width:640px){
-  #app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"header" "nav" "main"}
+  #navSub{display:none !important}
+  .appGrid{gap:24px 6px}
+}
+@media(min-width:641px){#v-menu{display:none !important}}
+
+@media(max-width:640px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"header" "nav" "main"}
+  main,nav,header{min-width:0;max-width:100vw}
   nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:none;border-bottom:1px solid rgba(0,0,0,.2);align-items:stretch}
   .navBack{flex:0 0 auto;border-bottom:none;border-right:1px solid rgba(255,255,255,.08);white-space:nowrap;display:flex;align-items:center}
   .navGroupTitle{flex:0 0 auto;border-bottom:none;border-right:1px solid rgba(255,255,255,.08);white-space:nowrap}
@@ -381,8 +399,12 @@ td.cpy:hover{background:var(--seal-soft) !important}
   .navGroups .navIc{font-size:18px;flex-basis:auto}
   nav button.on{border-left:none;border-bottom-color:var(--seal)}
   main{padding:14px 12px 50px}
-  header{padding:0 12px;gap:8px}
+  header{padding:6px 12px;gap:6px 8px;height:auto;min-height:58px;flex-wrap:wrap}
   header .brand{font-size:16px}
+  header .who{flex-wrap:wrap;gap:6px;font-size:12px}
+  header .who .btn{padding:5px 9px;font-size:11.5px;min-height:0}
+  header .who{width:100%;margin-left:0;justify-content:flex-end}
+  header .brand img{height:28px}
   .stats{grid-template-columns:1fr 1fr}
 }
 
@@ -540,6 +562,12 @@ td.cpy:hover{background:var(--seal-soft) !important}
         </div>
       </div>
       <div id="homeGrid" class="homeGrid"></div>
+    </section>
+
+    <!-- ტელეფონი: შიდა მენიუ ხატულებით -->
+    <section id="v-menu" class="hidden">
+      <div id="menuHead" class="menuHead"></div>
+      <div id="menuGrid" class="appGrid"></div>
     </section>
 
     <!-- დირექტორის სტატისტიკის დაფა -->
@@ -2047,6 +2075,40 @@ function buildGroupNav(){
     box.appendChild(btn);
   });
 }
+
+// ტელეფონი: შიდა მენიუ ხატულებით
+const isMob=()=>window.matchMedia("(max-width:640px)").matches;
+let menuOpen=false;
+const VIEW_ICONS={
+  orders:["🛒","#2e9e5b,#1f7a44"],inbox:["📥","#e0584a,#b63a2e"],balance:["📊","#3b82c4,#235a91"],subs:["🤝","#8a63c9,#6444a3"],
+  avail:["👁️","#17a2b8,#0f7a8c"],substock:["🏭","#d98a2b,#b0681a"],korder:["📝","#2e9e5b,#1f7a44"],kmine:["📋","#3b82c4,#235a91"],
+  in:["📦","#d98a2b,#b0681a"],cnt:["🧮","#e0584a,#b63a2e"],price:["💲","#8a63c9,#6444a3"],rep:["📈","#17a2b8,#0f7a8c"],hist:["🕘","#6b7684,#454e5a"],
+  sasct:["⚖️","#6b7684,#454e5a"],lab:["🧪","#8a63c9,#6444a3"],beton:["🚚","#d98a2b,#b0681a"],blk:["🧱","#c2603a,#98441f"],blkprod:["🏗️","#2e9e5b,#1f7a44"],
+  spprod:["🛠️","#2e9e5b,#1f7a44"],spdisp:["🚛","#3b82c4,#235a91"],spstock:["📦","#d98a2b,#b0681a"],sppay:["💰","#c9a227,#9a7a14"],
+  spmat:["🧰","#6b7684,#454e5a"],spplan:["🗓️","#8a63c9,#6444a3"],spinst:["🕳️","#17a2b8,#0f7a8c"],spimp:["⬇️","#e0584a,#b63a2e"],spset:["⚙️","#6b7684,#454e5a"],
+  qva:["⛏️","#6b7684,#454e5a"],naket:["🧩","#3b82c4,#235a91"],import:["⬇️","#e0584a,#b63a2e"],settings:["⚙️","#6b7684,#454e5a"]
+};
+function showMenu(g){
+  curGroup=g; menuOpen=true;
+  const grp=NAV_GROUPS.find(x=>x.g===g);
+  const mh=$("#menuHead"); if(mh) mh.innerHTML=`<span>${NAV_ICONS[g]||""}</span><span>${grp?grp.label:""}</span>`;
+  const t=$("#navGroupTitle"); if(t) t.innerHTML=`<span class="navGroupIc">${NAV_ICONS[g]||""}</span><span>${grp?grp.label:""}</span>`;
+  const grid=$("#menuGrid"); grid.innerHTML="";
+  groupVisibleViews(g).forEach(src=>{
+    const v=src.dataset.v, ic=VIEW_ICONS[v]||["📁","#6b7684,#454e5a"];
+    const b=document.createElement("button"); b.className="appTile"; b.dataset.v=v;
+    b.innerHTML=`<span class="ico" style="background:linear-gradient(145deg,${ic[1].split(",")[0]},${ic[1].split(",")[1]})">${ic[0]}</span><span class="lb">${esc(src.textContent)}</span>`;
+    if(v==="inbox"){ const n=inboxOpenCount(); if(n>0){ const bd=document.createElement("span"); bd.className="ibxBadge"; bd.textContent=n; b.appendChild(bd); } }
+    b.onclick=()=>{openId=null;openCnt=null;openSale=null;go(v);};
+    grid.appendChild(b);
+  });
+  $$("main > section").forEach(s=>s.classList.add("hidden"));
+  $("#v-menu").classList.remove("hidden");
+  $("#nav").classList.remove("hidden");
+  const nb=$("#navBack"); if(nb) nb.textContent="← ქარხნები";
+  { const a=$("#app"); if(a) a.classList.add("homebg"); }
+  window.scrollTo(0,0);
+}
 function selectGroup(g){
   curGroup=g;
   const grp=NAV_GROUPS.find(x=>x.g===g);
@@ -2077,6 +2139,7 @@ function selectGroup(g){
   });
   $("#v-home").classList.add("hidden");
   $("#nav").classList.remove("hidden");
+  if(isMob() && views.length>1){ showMenu(g); return; }
   if(views.length) go(views[0].dataset.v);
 }
 function go(v){
@@ -2084,6 +2147,9 @@ function go(v){
   $$("#navSub button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
   $$("main > section").forEach(s=>s.classList.add("hidden"));
   const home=$("#v-home"); if(home) home.classList.add("hidden");
+  const mnu=$("#v-menu"); if(mnu) mnu.classList.add("hidden");
+  menuOpen=false;
+  { const nb=$("#navBack"); if(nb) nb.textContent=(isMob()&&curGroup&&groupVisibleViews(curGroup).length>1)?"← მენიუ":"← ქარხნები"; }
   const sec=$("#v-"+v); if(sec) sec.classList.remove("hidden");
   $("#nav").classList.remove("hidden");
   { const a=$("#app"); if(a) a.classList.remove("homebg"); }
@@ -2125,10 +2191,10 @@ function showHome(){
   $("#navSub").innerHTML="";
   const t=$("#navGroupTitle"); if(t) t.innerHTML="";
   { const a=$("#app"); if(a) a.classList.add("homebg"); }
-  curGroup=null;
+  curGroup=null; menuOpen=false;
   window.scrollTo(0,0);
 }
-{ const nb=$("#navBack"); if(nb) nb.onclick=()=>showHome(); }
+{ const nb=$("#navBack"); if(nb) nb.onclick=()=>{ if(isMob()&&curGroup&&!menuOpen&&groupVisibleViews(curGroup).length>1) showMenu(curGroup); else showHome(); }; }
 $("#btnBack").onclick=()=>{openId=null;go("orders")};
 // ახალი შეკვეთის ფანჯარა
 { const b=$("#btnNewOrderModal"); if(b) b.onclick=()=>{ const m=$("#newOrderModal"); if(m){ m.classList.remove("hidden"); epSyncAll(); } }; }
@@ -3603,6 +3669,8 @@ function inboxOpenCount(){
   return n;
 }
 function updateInboxBadge(){
+  { const t=$$("#menuGrid .appTile").find(b=>b.dataset.v==="inbox");
+    if(t){ const o=t.querySelector(".ibxBadge"); if(o) o.remove(); const n=inboxOpenCount(); if(n>0){ const bd=document.createElement("span"); bd.className="ibxBadge"; bd.textContent=n; t.appendChild(bd); } } }
   const btn=$$("#navSub button").find(b=>b.dataset.v==="inbox");
   if(!btn) return;
   const old=btn.querySelector(".ibxBadge"); if(old) old.remove();
