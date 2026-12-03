@@ -380,6 +380,7 @@ td.cpy:hover{background:var(--seal-soft) !important}
 .menuHead svg{width:34px;height:34px;background:#fff;border-radius:10px;padding:4px}
 @media(max-width:640px){
   #navSub{display:none !important}
+  #betonSubNav{display:none !important}
   .appGrid{gap:24px 6px}
 }
 @media(min-width:641px){#v-menu{display:none !important}}
@@ -2088,18 +2089,35 @@ const VIEW_ICONS={
   spmat:["🧰","#6b7684,#454e5a"],spplan:["🗓️","#8a63c9,#6444a3"],spinst:["🕳️","#17a2b8,#0f7a8c"],spimp:["⬇️","#e0584a,#b63a2e"],spset:["⚙️","#6b7684,#454e5a"],
   qva:["⛏️","#6b7684,#454e5a"],naket:["🧩","#3b82c4,#235a91"],import:["⬇️","#e0584a,#b63a2e"],settings:["⚙️","#6b7684,#454e5a"]
 };
+const BT_ICONS={"new":["🚛","#d98a2b,#b0681a"],docs:["📄","#3b82c4,#235a91"],jour:["📒","#2e9e5b,#1f7a44"],hand:["🤝","#8a63c9,#6444a3"],stat:["📊","#17a2b8,#0f7a8c"],dict:["📚","#6b7684,#454e5a"]};
+function hasMenu(g){ return g==="beton" || groupVisibleViews(g).length>1; }
 function showMenu(g){
   curGroup=g; menuOpen=true;
   const grp=NAV_GROUPS.find(x=>x.g===g);
   const mh=$("#menuHead"); if(mh) mh.innerHTML=`<span>${NAV_ICONS[g]||""}</span><span>${grp?grp.label:""}</span>`;
   const t=$("#navGroupTitle"); if(t) t.innerHTML=`<span class="navGroupIc">${NAV_ICONS[g]||""}</span><span>${grp?grp.label:""}</span>`;
   const grid=$("#menuGrid"); grid.innerHTML="";
-  groupVisibleViews(g).forEach(src=>{
-    const v=src.dataset.v, ic=VIEW_ICONS[v]||["📁","#6b7684,#454e5a"];
-    const b=document.createElement("button"); b.className="appTile"; b.dataset.v=v;
-    b.innerHTML=`<span class="ico" style="background:linear-gradient(145deg,${ic[1].split(",")[0]},${ic[1].split(",")[1]})">${ic[0]}</span><span class="lb">${esc(src.textContent)}</span>`;
-    if(v==="inbox"){ const n=inboxOpenCount(); if(n>0){ const bd=document.createElement("span"); bd.className="ibxBadge"; bd.textContent=n; b.appendChild(bd); } }
-    b.onclick=()=>{openId=null;openCnt=null;openSale=null;go(v);};
+  const items=[];
+  if(g==="beton"){
+    $$("#betonSubNav button").filter(b=>!b.classList.contains("hidden")).forEach(b=>{
+      const ic=BT_ICONS[b.dataset.bt]||["📁","#6b7684,#454e5a"];
+      items.push({v:"bt-"+b.dataset.bt,label:b.textContent,ic,fn:()=>{
+        $("#v-menu").classList.add("hidden");
+        go("beton");            // role-guard + მონაცემების ჩატვირთვა
+        b.click();
+      }});
+    });
+  } else {
+    groupVisibleViews(g).forEach(src=>{
+      const v=src.dataset.v, ic=VIEW_ICONS[v]||["📁","#6b7684,#454e5a"];
+      items.push({v,label:src.textContent,ic,fn:()=>{openId=null;openCnt=null;openSale=null;go(v);}});
+    });
+  }
+  items.forEach(it=>{
+    const b=document.createElement("button"); b.className="appTile"; b.dataset.v=it.v;
+    b.innerHTML=`<span class="ico" style="background:linear-gradient(145deg,${it.ic[1].split(",")[0]},${it.ic[1].split(",")[1]})">${it.ic[0]}</span><span class="lb">${esc(it.label)}</span>`;
+    if(it.v==="inbox"){ const n=inboxOpenCount(); if(n>0){ const bd=document.createElement("span"); bd.className="ibxBadge"; bd.textContent=n; b.appendChild(bd); } }
+    b.onclick=it.fn;
     grid.appendChild(b);
   });
   $$("main > section").forEach(s=>s.classList.add("hidden"));
@@ -2141,6 +2159,7 @@ function selectGroup(g){
   $("#nav").classList.remove("hidden");
   if(isMob() && views.length>1){ showMenu(g); return; }
   if(views.length) go(views[0].dataset.v);
+  if(isMob() && g==="beton") showMenu(g);
 }
 function go(v){
   // მონიშვნა ქვე-ნავში
@@ -2149,7 +2168,7 @@ function go(v){
   const home=$("#v-home"); if(home) home.classList.add("hidden");
   const mnu=$("#v-menu"); if(mnu) mnu.classList.add("hidden");
   menuOpen=false;
-  { const nb=$("#navBack"); if(nb) nb.textContent=(isMob()&&curGroup&&groupVisibleViews(curGroup).length>1)?"← მენიუ":"← ქარხნები"; }
+  { const nb=$("#navBack"); if(nb) nb.textContent=(isMob()&&curGroup&&hasMenu(curGroup))?"← მენიუ":"← ქარხნები"; }
   const sec=$("#v-"+v); if(sec) sec.classList.remove("hidden");
   $("#nav").classList.remove("hidden");
   { const a=$("#app"); if(a) a.classList.remove("homebg"); }
@@ -2194,7 +2213,7 @@ function showHome(){
   curGroup=null; menuOpen=false;
   window.scrollTo(0,0);
 }
-{ const nb=$("#navBack"); if(nb) nb.onclick=()=>{ if(isMob()&&curGroup&&!menuOpen&&groupVisibleViews(curGroup).length>1) showMenu(curGroup); else showHome(); }; }
+{ const nb=$("#navBack"); if(nb) nb.onclick=()=>{ if(isMob()&&curGroup&&!menuOpen&&hasMenu(curGroup)) showMenu(curGroup); else showHome(); }; }
 $("#btnBack").onclick=()=>{openId=null;go("orders")};
 // ახალი შეკვეთის ფანჯარა
 { const b=$("#btnNewOrderModal"); if(b) b.onclick=()=>{ const m=$("#newOrderModal"); if(m){ m.classList.remove("hidden"); epSyncAll(); } }; }
