@@ -369,6 +369,32 @@ td.cpy:hover{background:var(--seal-soft) !important}
 
 
 
+
+/* ბეტონის თანამშრომლები: ხატულების მენიუ + სიგნალი */
+.appGridL{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:22px 10px;padding:10px 0 26px;max-width:560px}
+.appGridL .appTile{color:#14171b}
+.appGridL .appTile .lb{color:#14171b;text-shadow:none;font-size:13.5px}
+.appGridL .appTile .ico{width:76px;height:76px;font-size:38px}
+.appGridL .appTile .ibxBadge{border-color:#f4f2ec;right:calc(50% - 50px);font-size:13px;padding:2px 8px}
+section:not(.menuMode) > .appGridL{display:none}
+.menuMode .menuBackBtn{display:none}
+.menuBackBtn{margin-bottom:12px;font-size:15px;padding:10px 16px}
+#bo-doc.menuMode #boDocTodo,#bo-doc.menuMode #boDocHist,#bo-doc.menuMode #boDocHand,
+#bo-sec.menuMode #boSecTodo,#bo-sec.menuMode #boSecHist{display:none !important}
+#boDocList .btn,#boSecList .btn{padding:14px 16px;font-size:16px;border-radius:12px}
+#boDocList .card,#boSecList .card{border-left:6px solid #186090}
+.homeCard{position:relative}
+.homeCard .ibxBadge{position:absolute;top:10px;right:10px;background:#d0342c;color:#fff;font-size:15px;font-weight:700;min-width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;padding:0 8px;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:3}
+#sigBox{position:fixed;top:10px;left:10px;right:10px;z-index:100001;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.sigT{pointer-events:auto;background:#186090;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.35);display:flex;align-items:center;gap:12px;border-left:6px solid #ffc83d;animation:sigIn .25s ease-out;max-width:520px;margin:0 auto;width:100%}
+.sigT .sg-ic{font-size:30px}
+.sigT .sg-tx{flex:1;min-width:0;line-height:1.3}
+.sigT .sg-tx b{display:block;font-size:16px}
+.sigT .sg-tx small{opacity:.9;font-size:13px}
+.sigT button{background:#fff;color:#186090;border-radius:10px;padding:9px 12px;font-weight:700;font-size:14px}
+.sigT .sg-x{background:none;color:#fff;font-size:22px;padding:0 4px}
+@keyframes sigIn{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
+
 /* ბეტონი: დიდი ხატულა-არჩევანი (ოპერატორისთვის) */
 .pkBtn{grid-column:1/-1;display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border:2px solid #d7dde4;border-radius:16px;background:#fff;text-align:left;cursor:pointer;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);-webkit-tap-highlight-color:transparent}
 .pkBtn:active{transform:scale(.985)}
@@ -2001,6 +2027,7 @@ auth.onAuthStateChanged(async user=>{
 
 function startApp(){
   $("#login").classList.add("hidden");$("#app").classList.remove("hidden");
+  if(["admin","tanaadmini","bugalteri"].includes(me.role)) betonWatchStart();
   $("#uName").textContent=me.name;$("#uRole").textContent=ROLE_LABEL[me.role]||me.role;
 
   $$("#navSrc button").forEach(b=>{
@@ -2221,6 +2248,7 @@ function buildHome(){
     if(grp.g==="sys") return; // პარამეტრები header-შია
     if(!groupVisibleViews(grp.g).length) return;
     const card=document.createElement("button");
+    card.dataset.g=grp.g;
     card.className="homeCard"+(grp.g==="sys"?" homeCardSys":"")+(NAV_PHOTOS[grp.g]?" homeCardPhoto":"");
     if(NAV_PHOTOS[grp.g]){
       card.innerHTML=`<span class="homePhoto"><img src="${NAV_PHOTOS[grp.g]}" alt=""></span><span class="homeTx">${grp.label}</span>`;
@@ -7921,6 +7949,7 @@ let betonHistRerender=null; // მიმდინარე ისტორიი
 
 // ---- ბეტონის თანამშრომლის აპლიკაცია (email+role შესვლისას) ----
 function startBetonStaffApp(){
+  if(me.role==="beton_doc") betonWatchStart();
   $("#login").classList.add("hidden");$("#app").classList.add("hidden");
   $("#betonApp").classList.remove("hidden");
   const L=$("#betonAppLogo");if(L)L.src=GZA_LOGO;
@@ -7988,7 +8017,7 @@ async function saveBetonLoad(pfx,who,msgEl,btn){
       warehouse: oid?(beton.objects[oid]?.name||""):"", warehouseId:oid||"",
       truck: tid?(beton.trucks[tid]?.number||""):"", driver: dEl.value.trim(),
       rented: rented, rentAmt: rentAmt||0, rentType: rentType,
-      operator: who, note: nEl.value.trim(),
+      operator: who, byUid:(me?me.uid:""), note: nEl.value.trim(),
       exited:false, paid:false, docDone:false, status:"new", time:TS
     };
     await db.ref("beton/loads").push(rec);
@@ -8057,7 +8086,98 @@ function pkRefresh(){
     if(vol&&ch) [...ch.children].forEach(b=>b.classList.toggle("on",String(parseFloat(vol.value))===b.textContent));
   });
 }
-pkInit("bo"); pkInit("bn"); setInterval(pkRefresh,600);
+
+/* ---- ბეტონის თანამშრომლები: ხატულების მენიუ ---- */
+function staffMenu(secId,menuId,items){
+  const sec=$("#"+secId); if(!sec||$("#"+menuId)) return;
+  const h2=sec.querySelector("h2.sec"), tabRow=sec.querySelector(".row");
+  if(tabRow) tabRow.style.display="none";
+  const grid=document.createElement("div"); grid.id=menuId; grid.className="appGrid appGridL";
+  items.forEach(it=>{
+    const b=document.createElement("button"); b.type="button"; b.className="appTile"; b.dataset.k=it.k;
+    b.innerHTML=`<span class="ico" style="background:linear-gradient(145deg,${it.c1},${it.c2})">${it.ic}</span><span class="lb">${it.label}</span>`;
+    b.onclick=()=>{ sec.classList.remove("menuMode"); const t=$("#"+it.tab); if(t) t.click(); window.scrollTo(0,0); };
+    grid.appendChild(b);
+  });
+  const back=document.createElement("button"); back.type="button"; back.className="btn ghost menuBackBtn"; back.textContent="← მენიუ";
+  back.onclick=()=>{ sec.classList.add("menuMode"); window.scrollTo(0,0); };
+  h2.insertAdjacentElement("afterend",grid); h2.insertAdjacentElement("afterend",back);
+  sec.classList.add("menuMode");
+}
+staffMenu("bo-doc","boDocMenu",[
+  {k:"todo",ic:"✍️",label:"საბუთის გაწერა",c1:"#2e9e5b",c2:"#1f7a44",tab:"boDocTabTodo"},
+  {k:"hist",ic:"📚",label:"ისტორია / დაჯამება",c1:"#3b82c4",c2:"#235a91",tab:"boDocTabHist"},
+  {k:"hand",ic:"🤝",label:"მიღება-ჩაბარება",c1:"#8a63c9",c2:"#6444a3",tab:"boDocTabHand"}
+]);
+staffMenu("bo-sec","boSecMenu",[
+  {k:"todo",ic:"🚪",label:"გასაშვები მანქანები",c1:"#d98a2b",c2:"#b0681a",tab:"boSecTabTodo"},
+  {k:"hist",ic:"📚",label:"გასულების ისტორია",c1:"#3b82c4",c2:"#235a91",tab:"boSecTabHist"}
+]);
+
+/* ---- სიგნალი: ახალი დატვირთვა → ოთახი, ბუღალტერი, ადმინი, თანაადმინი ---- */
+const pendDoc=new Set(); let betonWatchOn=false;
+function sigBeep(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    const c=new AC(), t=c.currentTime;
+    [[880,0],[1175,.18]].forEach(([f,d])=>{ const o=c.createOscillator(), g=c.createGain(); o.type="sine"; o.frequency.value=f; o.connect(g); g.connect(c.destination);
+      g.gain.setValueAtTime(.0001,t+d); g.gain.exponentialRampToValueAtTime(.25,t+d+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d+.3); o.start(t+d); o.stop(t+d+.32); });
+    setTimeout(()=>{try{c.close()}catch(_){}},900);
+  }catch(_){}
+}
+function betonOpenDocs(){
+  if(!me) return;
+  if(me.role==="beton_doc"){ const sc=$("#bo-doc"); if(sc) sc.classList.remove("menuMode"); const t=$("#boDocTabTodo"); if(t) t.click(); return; }
+  try{ selectGroup("beton"); }catch(_){ return; }
+  setTimeout(()=>{
+    const tile=$$("#menuGrid .appTile").find(b=>b.dataset.v==="bt-docs");
+    if(tile&&isMob()){ tile.click(); return; }
+    const b=$$("#betonSubNav button").find(x=>x.dataset.bt==="docs"&&!x.classList.contains("hidden")); if(b) b.click();
+  },60);
+}
+function sigToast(l){
+  let box=$("#sigBox"); if(!box){ box=document.createElement("div"); box.id="sigBox"; document.body.appendChild(box); }
+  const t=document.createElement("div"); t.className="sigT";
+  const sub=[l.warehouse,l.project,l.truck].filter(Boolean).join(" · ");
+  t.innerHTML=`<span class="sg-ic">🚛</span><span class="sg-tx"><b>ახალი დატვირთვა: ${esc(l.grade||"")} · ${num(l.volume)} მ³</b><small>${esc(sub)}${l.operator?" · "+esc(l.operator):""}</small></span><button type="button">გახსნა</button><button type="button" class="sg-x" aria-label="დახურვა">×</button>`;
+  const kill=()=>{ if(t.parentNode) t.remove(); };
+  t.querySelector("button").onclick=()=>{ kill(); betonOpenDocs(); };
+  t.querySelector(".sg-x").onclick=kill;
+  box.appendChild(t); while(box.children.length>3) box.firstChild.remove();
+  setTimeout(kill,20000);
+  sigBeep(); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(_){}
+}
+function betonWatchStart(){
+  if(betonWatchOn||!me) return; betonWatchOn=true;
+  const q=db.ref("beton/loads").orderByKey().limitToLast(60), seen=new Set();
+  const upd=(k,l)=>{ if(l&&!l.docDone&&!l.voided) pendDoc.add(k); else pendDoc.delete(k); };
+  q.once("value").then(snap=>{
+    const v=snap.val()||{}; Object.keys(v).forEach(k=>{ seen.add(k); upd(k,v[k]); });
+    q.on("child_added",x=>{ const k=x.key,l=x.val(); upd(k,l); if(!seen.has(k)){ seen.add(k); if(l&&!l.voided&&!(me&&l.byUid&&l.byUid===me.uid)) sigToast(l); } });
+    q.on("child_changed",x=>upd(x.key,x.val()));
+    q.on("child_removed",x=>pendDoc.delete(x.key));
+  }).catch(()=>{ betonWatchOn=false; });
+}
+function setBadge(el,n){
+  if(!el) return; let b=el.querySelector(".pkB");
+  if(!n){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement("span"); b.className="ibxBadge pkB"; el.appendChild(b); }
+  if(b.textContent!==String(n)) b.textContent=n;
+}
+function betonBadgesUpdate(){
+  if(!me) return;
+  const staff=["beton_doc","beton_sec"].includes(me.role);
+  const ls=Object.values(beton.loads||{});
+  const nDoc=staff&&ls.length ? ls.filter(l=>!l.docDone&&!l.voided).length : pendDoc.size;
+  const nSec=ls.filter(l=>!l.exited&&!l.voided).length;
+  setBadge($(".homeCard[data-g=beton]"),["admin","tanaadmini","bugalteri"].includes(me.role)?pendDoc.size:0);
+  setBadge($$("#menuGrid .appTile").find(b=>b.dataset.v==="bt-docs"),pendDoc.size);
+  setBadge($("#boDocMenu .appTile[data-k=todo]"),nDoc);
+  setBadge($("#boSecMenu .appTile[data-k=todo]"),nSec);
+  const n=["admin","tanaadmini","bugalteri","beton_doc"].includes(me.role)?nDoc:0;
+  const base="საწყობი — შპს გზა"; const want=n>0?`(${n}) ${base}`:base; if(document.title!==want) document.title=want;
+}
+pkInit("bo"); pkInit("bn"); setInterval(()=>{pkRefresh();betonBadgesUpdate();},600);
 $("#btnBoSave").onclick=()=>saveBetonLoad("bo",(me?me.name:"ოპერატორი"),$("#boMsg"),$("#btnBoSave"));
 
 // ---- თანამშრომლის „დღეს დამატებული" ----
