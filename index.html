@@ -368,6 +368,38 @@ td.cpy{cursor:pointer;user-select:all;-webkit-user-select:all}
 td.cpy:hover{background:var(--seal-soft) !important}
 
 
+
+/* ბეტონი: დიდი ხატულა-არჩევანი (ოპერატორისთვის) */
+.pkBtn{grid-column:1/-1;display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border:2px solid #d7dde4;border-radius:16px;background:#fff;text-align:left;cursor:pointer;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);-webkit-tap-highlight-color:transparent}
+.pkBtn:active{transform:scale(.985)}
+.pkBtn .pkIc{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;flex:0 0 48px;background:var(--pk,#186090)}
+.pkBtn .pkTx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pkBtn .pkTx small{font-size:12px;color:#7a8490;font-weight:600}
+.pkBtn .pkTx b{font-size:17px;color:#9aa3ad;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkBtn.filled{border-color:var(--pk,#186090);background:#f4f9fd}
+.pkBtn.filled .pkTx b{color:#14171b;font-weight:700}
+.pkBtn .pkGo{font-size:26px;color:#b3bcc6}
+.pkChips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 12px}
+.pkChips button{min-width:54px;padding:12px 0;border-radius:12px;border:2px solid #d7dde4;background:#fff;font-size:18px;font-weight:700;font-family:var(--mono);color:#14171b}
+.pkChips button.on{background:#186090;border-color:#186090;color:#fff}
+#bo-new .btn.wide,#boApp .btn.wide{padding:17px;font-size:18px;border-radius:14px}
+#bo-new input[type=number],#bo-new input[type=text]{font-size:18px;padding:13px 12px}
+.pkSheet{position:fixed;inset:0;z-index:100000;background:#eef1f5;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:30px}
+.pkTop{position:sticky;top:0;background:#186090;color:#fff;display:flex;align-items:center;gap:12px;padding:12px 14px;z-index:2}
+.pkClose{background:rgba(255,255,255,.18);color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;font-size:15px}
+.pkTitle{font-size:18px;font-weight:700}
+.pkSearch{display:block;width:calc(100% - 28px);margin:12px 14px 4px;padding:14px;font-size:17px;border:2px solid #cfd6de;border-radius:14px}
+.pkGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px}
+.pkTile{display:flex;align-items:center;gap:10px;padding:14px 12px;min-height:72px;background:#fff;border:2px solid #d7dde4;border-radius:16px;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.06);min-width:0;-webkit-tap-highlight-color:transparent}
+.pkTile:active{transform:scale(.97)}
+.pkTile.on{border-color:var(--pk);background:#f1f8f4}
+.pkTile .pkIc{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;background:var(--pk);flex:0 0 40px}
+.pkTile .pkTx{min-width:0;display:flex;flex-direction:column}
+.pkTile .pkTx b{font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}
+.pkTile .pkTx small{font-size:12px;color:#7a8490}
+.pkEmpty{grid-column:1/-1;text-align:center;color:#7a8490;padding:30px 0}
+@media(min-width:700px){.pkGrid{grid-template-columns:repeat(3,1fr)}}
+
 /* ტელეფონი: შიდა მენიუ — ხატულების ბადე (ტელეფონის მთავარი ეკრანივით) */
 #v-menu{position:relative;z-index:1}
 .appGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 8px;padding:8px 0 30px}
@@ -7967,6 +7999,65 @@ async function saveBetonLoad(pfx,who,msgEl,btn){
   finally{ btn.disabled=false; }
 }
 $("#btnBnSave").onclick=()=>saveBetonLoad("bn",(me?me.name:"ადმინი"),$("#bnMsg"),$("#btnBnSave"));
+
+/* ---- დიდი ხატულა-არჩევანი: select-ები ხატულებით იცვლება (ოპერატორი + ადმინი) ---- */
+const PK_CFG=[["Grade","🧱","ბეტონის მარკა","#d98a2b"],["Proj","📁","პროექტი","#3b82c4"],["Obj","🏗️","ობიექტი / კლიენტი","#8a63c9"],["Truck","🚛","მანქანა","#2e9e5b"]];
+function pkOpen(sel,icon,title,color){
+  const old=$("#pkSheet"); if(old) old.remove();
+  const opts=[...sel.options].filter(o=>o.value);
+  const sh=document.createElement("div"); sh.id="pkSheet"; sh.className="pkSheet";
+  sh.innerHTML=`<div class="pkTop"><button class="pkClose" type="button">← უკან</button><div class="pkTitle">${icon} ${esc(title)}</div></div>`+
+    (opts.length>8?`<input class="pkSearch" type="search" placeholder="🔍 მოძებნე...">`:"")+`<div class="pkGrid"></div>`;
+  document.body.appendChild(sh);
+  const grid=sh.querySelector(".pkGrid");
+  const draw=q=>{
+    grid.innerHTML=""; const qq=(q||"").trim().toLowerCase();
+    opts.filter(o=>!qq||o.textContent.toLowerCase().includes(qq)).forEach(o=>{
+      const b=document.createElement("button"); b.type="button"; b.className="pkTile"+(sel.value===o.value?" on":"");
+      b.style.setProperty("--pk",color);
+      let main=o.textContent, sub="";
+      if(/Truck$/.test(sel.id)){ main=(main.split(" · ")[0]||main); sub=o.getAttribute("data-drv")||""; }
+      b.innerHTML=`<span class="pkIc">${icon}</span><span class="pkTx"><b>${esc(main)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>`;
+      b.onclick=()=>{ sel.value=o.value; sel.dispatchEvent(new Event("change",{bubbles:true})); sh.remove(); pkRefresh(); };
+      grid.appendChild(b);
+    });
+    if(!grid.children.length) grid.innerHTML='<p class="pkEmpty">ვერაფერი მოიძებნა</p>';
+  };
+  draw("");
+  sh.querySelector(".pkClose").onclick=()=>sh.remove();
+  const se=sh.querySelector(".pkSearch"); if(se) se.oninput=()=>draw(se.value);
+}
+function pkInit(pfx){
+  PK_CFG.forEach(([key,icon,title,color])=>{
+    const sel=$("#"+pfx+key); if(!sel||$("#pk_"+pfx+key)) return;
+    const field=sel.closest(".field"); if(!field) return;
+    const btn=document.createElement("button"); btn.type="button"; btn.id="pk_"+pfx+key; btn.className="pkBtn"; btn.style.setProperty("--pk",color);
+    btn.innerHTML=`<span class="pkIc">${icon}</span><span class="pkTx"><small>${title}</small><b>აირჩიე</b></span><span class="pkGo">›</span>`;
+    btn.onclick=()=>pkOpen(sel,icon,title,color);
+    field.parentNode.insertBefore(btn,field); field.style.display="none";
+  });
+  const vol=$("#"+pfx+"Vol");
+  if(vol&&!$("#pkc_"+pfx)){
+    const f=vol.closest(".field"); const ch=document.createElement("div"); ch.id="pkc_"+pfx; ch.className="pkChips";
+    [4,5,6,7,8,9,10].forEach(n=>{ const b=document.createElement("button"); b.type="button"; b.textContent=n; b.onclick=()=>{ vol.value=n; vol.dispatchEvent(new Event("input",{bubbles:true})); pkRefresh(); }; ch.appendChild(b); });
+    f.parentNode.insertBefore(ch,f.nextSibling); f.style.gridColumn="1/-1";
+  }
+}
+function pkRefresh(){
+  ["bo","bn"].forEach(pfx=>{
+    PK_CFG.forEach(([key])=>{
+      const sel=$("#"+pfx+key), btn=$("#pk_"+pfx+key); if(!sel||!btn) return;
+      const o=sel.options[sel.selectedIndex]; const has=!!(sel.value&&o);
+      let t=has?o.textContent:"აირჩიე";
+      if(has&&key==="Truck"){ const d=o.getAttribute("data-drv"); t=(t.split(" · ")[0]||t)+(d?" · "+d:""); }
+      const b=btn.querySelector("b"); if(b&&b.textContent!==t) b.textContent=t;
+      btn.classList.toggle("filled",has);
+    });
+    const vol=$("#"+pfx+"Vol"), ch=$("#pkc_"+pfx);
+    if(vol&&ch) [...ch.children].forEach(b=>b.classList.toggle("on",String(parseFloat(vol.value))===b.textContent));
+  });
+}
+pkInit("bo"); pkInit("bn"); setInterval(pkRefresh,600);
 $("#btnBoSave").onclick=()=>saveBetonLoad("bo",(me?me.name:"ოპერატორი"),$("#boMsg"),$("#btnBoSave"));
 
 // ---- თანამშრომლის „დღეს დამატებული" ----
