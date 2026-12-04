@@ -2063,7 +2063,7 @@ function startApp(){
     db.ref("aliases").on("value",s=>{aliases=s.val()||{};renderAliases();if(fp)fpDrawList(true)},e=>console.warn("aliases:",e&&e.code));
     db.ref("moves").on("value",s=>{moves=s.val()||{};renderBalance();renderHist();renderRep();if($("#ssBody")&&!$("#ssBody").classList.contains("hidden"))renderSubStock()});
     db.ref("users").on("value",s=>{users=s.val()||{};renderUsers();renderOrders();renderOne();renderHist();renderCounts();renderCountOne();fillPickers()});
-    db.ref("orders").on("value",s=>{orders=s.val()||{};renderOrders();renderOne();renderRep()});
+    db.ref("orders").on("value",s=>{orders=s.val()||{};renderOrders();renderOne();renderRep();ordAlertCheck()});
     db.ref("counts").on("value",s=>{counts=s.val()||{};renderCounts();renderCountOne();renderRep()});
     if(isAdm()) db.ref("subs").on("value",s=>{subs=s.val()||{};renderSubs();fillSubSelect();fillSsSub()});
     if(isAdm()) db.ref("available").on("value",s=>{avail=s.val()||{};renderAvail();renderAvRes()});
@@ -8146,14 +8146,44 @@ staffMenu("bo-sec","boSecMenu",[
 
 /* ---- სიგნალი: ახალი დატვირთვა → ოთახი, ბუღალტერი, ადმინი, თანაადმინი ---- */
 const pendDoc=new Set(); let betonWatchOn=false;
-function sigBeep(){
+let sigCtx=null;
+function sigUnlock(){
+  try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    if(!sigCtx) sigCtx=new AC(); if(sigCtx.state==="suspended") sigCtx.resume(); }catch(_){}
+}
+["pointerdown","touchstart","keydown","click"].forEach(ev=>document.addEventListener(ev,sigUnlock,{passive:true}));
+function sigBeep(rep,gap){
   try{
-    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
-    const c=new AC(), t=c.currentTime;
-    [[880,0],[1175,.18]].forEach(([f,d])=>{ const o=c.createOscillator(), g=c.createGain(); o.type="sine"; o.frequency.value=f; o.connect(g); g.connect(c.destination);
-      g.gain.setValueAtTime(.0001,t+d); g.gain.exponentialRampToValueAtTime(.25,t+d+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d+.3); o.start(t+d); o.stop(t+d+.32); });
-    setTimeout(()=>{try{c.close()}catch(_){}},900);
+    sigUnlock(); const c=sigCtx; if(!c) return;
+    const n=rep||1, g=gap||1.4;
+    for(let r=0;r<n;r++){
+      const t0=c.currentTime+r*g;
+      [[880,0],[1175,.2],[1568,.4]].forEach(([f,d])=>{ const o=c.createOscillator(), gn=c.createGain(); o.type="triangle"; o.frequency.value=f; o.connect(gn); gn.connect(c.destination);
+        gn.gain.setValueAtTime(.0001,t0+d); gn.gain.exponentialRampToValueAtTime(.5,t0+d+.03); gn.gain.exponentialRampToValueAtTime(.0001,t0+d+.35); o.start(t0+d); o.stop(t0+d+.4); });
+    }
   }catch(_){}
+}
+/* მუშისთვის: ახალი შეკვეთა → ხმა + ბანერი (სანამ არ დააჭერს) */
+let ordMineSeen=null;
+function ordAlertCheck(){
+  if(!me||me.role!=="mushi") return;
+  const mine=new Set(Object.keys(orders).filter(id=>{ const o=orders[id]; return o&&o.status==="new"&&(!o.picker||o.picker===me.uid); }));
+  if(ordMineSeen===null){ ordMineSeen=mine; return; }          // პირველი ჩატვირთვა — ხმა არ არის
+  const fresh=[...mine].filter(id=>!ordMineSeen.has(id));
+  ordMineSeen=mine;
+  if(fresh.length) ordToast(fresh);
+}
+function ordToast(ids){
+  let box=$("#sigBox"); if(!box){ box=document.createElement("div"); box.id="sigBox"; document.body.appendChild(box); }
+  const o=orders[ids[0]]||{}; const more=ids.length>1?` (+${ids.length-1})`:"";
+  const t=document.createElement("div"); t.className="sigT";
+  t.innerHTML=`<span class="sg-ic">🛒</span><span class="sg-tx"><b>ახალი შეკვეთა ${esc(o.no||"")}${more}</b><small>${esc([o.client,o.object].filter(Boolean).join(" · "))}</small></span><button type="button">გახსნა</button><button type="button" class="sg-x" aria-label="დახურვა">×</button>`;
+  const kill=()=>{ if(t.parentNode) t.remove(); };
+  t.querySelector("button").onclick=()=>{ kill(); if(ids.length===1&&orders[ids[0]]){ try{ go("orders"); }catch(_){} openOrder(ids[0]); } else { try{ go("orders"); }catch(_){} } };
+  t.querySelector(".sg-x").onclick=kill;
+  box.appendChild(t); while(box.children.length>3) box.firstChild.remove();
+  setTimeout(kill,120000);
+  sigBeep(3,1.4); try{ navigator.vibrate&&navigator.vibrate([400,150,400,150,400]); }catch(_){}
 }
 function betonOpenDocs(){
   if(!me) return;
