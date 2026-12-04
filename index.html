@@ -2536,6 +2536,7 @@ function renderOrders(){
       ${reop(o)?`<span class="chip" style="background:#e0a100;color:#fff">➕ დამატებულია</span>`:``}
       ${(me&&me.role!=="mushi"&&isMixedOrder(o))?`<span class="chip" title="ორი ზედნადები: რეალიზაციის და გადაადგილების" style="background:#eef3fb;color:#1f4e8c;border:1px solid #9db7dc">რეალიზ. + გადაადგ.</span>`:``}
       <span class="st ${o.status}">${ST_LABEL[o.status]||o.status}</span>
+      <button class="btn ghost sm" type="button" title="ამობეჭდვა" onclick="event.stopPropagation();printOrder('${o.id}')">🖨</button>
     </div>`}).join("")
     : `<div class="card"><div class="empty">${isArch?"არქივი ცარიელია":"შეკვეთა არ არის"}</div></div>`;
 }
@@ -2577,6 +2578,34 @@ $("#qOrd").addEventListener("input",renderOrders);
 
 window.openOrder=id=>{openId=id;go("one");renderOne()};
 
+/* ---------- შეკვეთის ბეჭდვა (კრეფის ფურცელი, ფასების გარეშე) ---------- */
+function orderSheetHTML(o){
+  const lines=o.lines||{}, ids=Object.keys(lines);
+  const rows=ids.map((lid,i)=>{
+    const l=lines[lid], c=catalog[l.art]||{};
+    const g=(l.got===undefined||l.got===null)?"":fmt(num(l.got));
+    return `<tr><td>${i+1}</td><td class="mono">${esc(c.code||l.art)}</td><td>${esc(c.name||"")}</td><td>${esc(c.unit||"")}</td>
+      <td style="text-align:right"><b>${fmt(num(l.qty))}</b></td><td style="width:26mm;text-align:right">${g}</td></tr>`;
+  }).join("");
+  const sr=(k,v)=>v?`<div class="sr"><b>${k}:</b><span>${esc(v)}</span></div>`:"";
+  return `<div class="sheet">
+    <div class="sheet-h"><span>შეკვეთა — კრეფის ფურცელი</span><span class="dt">${dstr(o.at)} &nbsp; ${esc(o.no||"")}</span></div>
+    <div class="sheet-cols">
+      <div>${sr("მომხმარებელი",o.client)}${sr("ობიექტი / მისამართი",o.object)}${sr("შენიშვნა",o.note)}</div>
+      <div>${sr("მძღოლი",o.driver)}${sr("სახ. ნომერი",o.car)}${sr("მუშა",o.picker?uname(o.picker):"")}</div>
+    </div>
+    <table class="st-t"><thead><tr><th style="width:26px">N</th><th style="width:70px">კოდი</th><th>დასახელება</th><th style="width:60px">ერთეული</th>
+      <th style="width:26mm">დაკვეთილი</th><th style="width:26mm">ფაქტი</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="sign"><div>დაკრიფა: <span></span></div><div>გასცა: <span></span></div></div>
+  </div>`;
+}
+window.printOrder=id=>{
+  const o=orders[id||openId]; if(!o) return;
+  $("#printSheets").innerHTML=orderSheetHTML(o);
+  document.body.classList.add("printing");
+  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove("printing"),400)},120);
+};
+
 /* ---------- one order ---------- */
 function renderOne(){
   if(!openId||!orders[openId]){if(openId){openId=null;go("orders")}return}
@@ -2593,6 +2622,7 @@ function renderOne(){
       <div class="meta note" style="margin:0">${dstr(o.at)} · ${esc(uname(o.by))}</div></div>
     <span class="st ${o.status}" style="font-size:13px">${ST_LABEL[o.status]||o.status}</span>
     <div class="right row">
+      <button class="btn sm" style="background:#186090" onclick="printOrder()">🖨 ბეჭდვა</button>
       ${me&&["admin","tanaadmini"].includes(me.role)?`<button class="btn ghost sm" title="ახალი შეკვეთა იგივე პოზიციებით" onclick="copyOrder('${openId}')">📋 კოპირება</button>`:``}
       <button class="btn ghost sm" onclick="exportOrder()">Excel</button>
       ${me&&["admin","tanaadmini"].includes(me.role)&&o.status!=="issued"?`<button class="btn ghost sm" style="color:#b3261e" onclick="delOrder()">🗑 შეკვეთის წაშლა</button>`:``}
