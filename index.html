@@ -370,6 +370,27 @@ td.cpy:hover{background:var(--seal-soft) !important}
 
 
 
+
+/* დასაწყობება — ტერიტორიის რუკა */
+.yMapWrap{overflow:auto;max-height:68vh;border-radius:12px;border:1px solid #cfd6de;background:#222;margin-top:10px;-webkit-overflow-scrolling:touch}
+.yMap{position:relative;width:100%;cursor:default}
+.yMap.adding{cursor:crosshair;outline:3px dashed #d0342c;outline-offset:-3px}
+.yMap img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.yPin{position:absolute;transform:translate(-50%,-100%);font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));cursor:pointer;background:none;border:none;padding:0;z-index:3}
+.yPin .yn{position:absolute;left:50%;top:-6px;transform:translateX(-50%);background:#fff;color:#14171b;font-size:11px;font-weight:700;border-radius:9px;padding:0 5px;border:1.5px solid currentColor;font-family:var(--mono)}
+.yPin.new{color:#d0342c}.yPin.doing{color:#1565c0}.yPin.done{color:#1e8e3e;opacity:.75}
+.yPin.sel{z-index:5;transform:translate(-50%,-100%) scale(1.35)}
+.yZone{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;border:3px dashed;z-index:2}
+.yZone.new{border-color:#d0342c;background:rgba(208,52,44,.22)}.yZone.doing{border-color:#1565c0;background:rgba(21,101,192,.22)}.yZone.done{border-color:#1e8e3e;background:rgba(30,142,62,.16)}
+.yTmp{border-color:#ffc83d !important;background:rgba(255,200,61,.3) !important}
+.yChips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.yChips button{padding:8px 12px;border-radius:20px;border:1.5px solid #cfd6de;background:#fff;font-size:14px}
+.yChips button.on{background:#186090;color:#fff;border-color:#186090}
+.yTask{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;border:2px solid #d7dde4;background:#fff;margin-bottom:8px;cursor:pointer;border-left-width:7px}
+.yTask.new{border-left-color:#d0342c;background:#fdecea}.yTask.doing{border-left-color:#1565c0;background:#e8f0fb}.yTask.done{border-left-color:#1e8e3e;background:#eef7f0}
+.yTask.sel{box-shadow:0 0 0 3px #ffc83d}
+.yTask .yt{flex:1;min-width:0}.yTask .yt b{font-size:16px}.yTask .yt small{display:block;color:#5b6672;font-size:12.5px;margin-top:2px}
+
 /* ბეტონის თანამშრომლები: ხატულების მენიუ + სიგნალი */
 .appGridL{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:22px 10px;padding:10px 0 26px;max-width:560px}
 .appGridL .appTile{color:#14171b}
@@ -579,6 +600,7 @@ section:not(.menuMode) > .appGridL{display:none}
   <nav id="navSrc" class="hidden">
     <button data-v="orders" data-g="warehouse" class="on" data-r="admin,tanaadmini,mushi,bugalteri,saawyobe,viewer">ადგილზე შეკვეთა</button>
     <button data-v="inbox" data-g="warehouse" data-r="admin,tanaadmini">შემოსული შეკვეთები</button>
+    <button data-v="yard" data-g="warehouse" data-r="admin,tanaadmini,mushi,bugalteri,saawyobe,viewer">დასაწყობება (რუკა)</button>
     <button data-v="balance" data-g="warehouse" data-r="director,admin,tanaadmini,saawyobe,bugalteri,viewer">ნაშთი და ფასი</button>
     <button data-v="subs" data-g="warehouse" data-r="admin,tanaadmini">ქვეკონტრაქტორები</button>
     <button data-v="avail" data-g="warehouse" data-r="admin,tanaadmini">ქვეკ. ხედვა</button>
@@ -621,6 +643,40 @@ section:not(.menuMode) > .appGridL{display:none}
         </div>
       </div>
       <div id="homeGrid" class="homeGrid"></div>
+    </section>
+
+    <!-- დასაწყობება — ტერიტორიის რუკა -->
+    <section id="v-yard" class="hidden">
+      <h2 class="sec">🗺️ დასაწყობება — ტერიტორია</h2>
+      <p class="lead" id="yardLead"></p>
+      <div class="card">
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn ghost sm" type="button" id="yZoomOut">➖</button>
+          <span class="note" id="yZoomLbl" style="margin:0;min-width:44px;text-align:center">100%</span>
+          <button class="btn ghost sm" type="button" id="yZoomIn">➕</button>
+          <button class="btn sm" type="button" id="yAddBtn" style="display:none">📍 ახალი დავალება</button>
+          <button class="btn ghost sm" type="button" id="yPhotoBtn" style="display:none">🔄 რუკის ფოტოს განახლება</button>
+          <input type="file" id="yPhotoIn" accept="image/*" style="display:none">
+        </div>
+        <p class="note" id="yHint" style="margin:8px 0 0"></p>
+        <p class="note" id="yPhotoInfo" style="margin:4px 0 0;font-size:12px"></p>
+        <div class="yMapWrap" id="yMapWrap"><div class="yMap" id="yMap"><img id="yImg" src="territory.jpg" alt="ტერიტორია"><div id="yZones"></div><div id="yPins"></div></div></div>
+      </div>
+      <div class="card hidden" id="yForm">
+        <h3>ახალი დასაწყობების დავალება</h3>
+        <label class="f">რა დაასაწყობოს</label>
+        <div class="yChips" id="yQuick"></div>
+        <input type="text" id="yText" placeholder="მაგ.: ბლოკი 20×20×40" style="font-size:16px">
+        <div class="grid2" style="margin-top:10px">
+          <div><label class="f">რაოდენობა / შენიშვნა</label><input type="text" id="yQty" placeholder="მაგ.: 3 პალეტი, წყობა 2 რიგად"></div>
+          <div><label class="f">ადგილის ზომა</label><select id="yZone"><option value="0">მხოლოდ წერტილი</option><option value="6">პატარა</option><option value="12" selected>საშუალო</option><option value="20">დიდი</option></select></div>
+          <div><label class="f">ვინ შეასრულოს</label><select id="yAssign"></select></div>
+        </div>
+        <div class="row" style="margin-top:12px;gap:8px"><button class="btn big" type="button" id="ySave">📤 დავალების გაგზავნა</button><button class="btn ghost" type="button" id="yCancel">გაუქმება</button></div>
+      </div>
+      <div class="card hidden" id="yDet"></div>
+      <div class="row" style="gap:8px;margin:12px 0 8px"><button class="btn sm" id="yfAct" type="button">აქტიური</button><button class="btn ghost sm" id="yfDone" type="button">შესრულებული</button><button class="btn ghost sm" id="yfAll" type="button">ყველა</button></div>
+      <div id="yList"></div>
     </section>
 
     <!-- ტელეფონი: შიდა მენიუ ხატულებით -->
@@ -2065,6 +2121,8 @@ function startApp(){
     db.ref("users").on("value",s=>{users=s.val()||{};renderUsers();renderOrders();renderOne();renderHist();renderCounts();renderCountOne();fillPickers()});
     db.ref("orders").on("value",s=>{orders=s.val()||{};renderOrders();renderOne();renderRep();ordAlertCheck()});
     db.ref("counts").on("value",s=>{counts=s.val()||{};renderCounts();renderCountOne();renderRep()});
+    db.ref("yard/mapMeta").on("value",s=>yMapLoad(s.val()),e=>console.warn("yardmap:",e&&e.code));
+    db.ref("yard/tasks").on("value",s=>{yard=s.val()||{};if(!$("#v-yard").classList.contains("hidden"))renderYard();yardAlertCheck();},e=>console.warn("yard:",e&&e.code));
     if(isAdm()) db.ref("subs").on("value",s=>{subs=s.val()||{};renderSubs();fillSubSelect();fillSsSub()});
     if(isAdm()) db.ref("available").on("value",s=>{avail=s.val()||{};renderAvail();renderAvRes()});
     if(isAdm()) db.ref("photogroups").on("value",s=>{photogroups=s.val()||{};renderPgList()});
@@ -2140,7 +2198,7 @@ function buildGroupNav(){
 const isMob=()=>window.matchMedia("(max-width:640px)").matches;
 let menuOpen=false;
 const VIEW_ICONS={
-  orders:["🛒","#2e9e5b,#1f7a44"],inbox:["📥","#e0584a,#b63a2e"],balance:["📊","#3b82c4,#235a91"],subs:["🤝","#8a63c9,#6444a3"],
+  orders:["🛒","#2e9e5b,#1f7a44"],yard:["🗺️","#c9a227,#9a7a14"],inbox:["📥","#e0584a,#b63a2e"],balance:["📊","#3b82c4,#235a91"],subs:["🤝","#8a63c9,#6444a3"],
   avail:["👁️","#17a2b8,#0f7a8c"],substock:["🏭","#d98a2b,#b0681a"],korder:["📝","#2e9e5b,#1f7a44"],kmine:["📋","#3b82c4,#235a91"],
   in:["📦","#d98a2b,#b0681a"],cnt:["🧮","#e0584a,#b63a2e"],price:["💲","#8a63c9,#6444a3"],rep:["📈","#17a2b8,#0f7a8c"],hist:["🕘","#6b7684,#454e5a"],
   sasct:["⚖️","#6b7684,#454e5a"],lab:["🧪","#8a63c9,#6444a3"],beton:["🚚","#d98a2b,#b0681a"],blk:["🧱","#c2603a,#98441f"],blkprod:["🏗️","#2e9e5b,#1f7a44"],
@@ -2236,6 +2294,7 @@ function go(v){
   if(v==="inbox")renderInbox();
   if(v==="substock"){fillSsSub();if(ssSubId)renderSubStock();}
   if(v==="avail")renderAvail();
+  if(v==="yard"){yardInit();renderYard();}
   if(v==="blkprod")renderBlkProd();
   if(v.indexOf("sp")===0&&typeof spRender==="function")spRender(v);
   window.scrollTo(0,0);
@@ -2605,6 +2664,168 @@ window.printOrder=id=>{
   document.body.classList.add("printing");
   setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove("printing"),400)},120);
 };
+
+
+/* ---------- დასაწყობება — ტერიტორიის რუკა ---------- */
+let yard={}, yZoom=1, yAdd=false, yTmp=null, ySel=null, yFilter="act", yQuickSel="";
+const Y_QUICK=["ბლოკი","რგოლები","არმატურა","ფილა","პალეტები","ცემენტი","ბეტონის ნაკეთობა","სხვა"];
+const Y_ST={new:"ახალი",doing:"მიმდინარეობს",done:"შესრულებულია"};
+function yMineOpen(){ return Object.keys(yard).filter(id=>{const t=yard[id]; return t&&t.status!=="done"&&(!t.assignee||t.assignee===(me&&me.uid));}); }
+function renderYard(){
+  const sec=$("#v-yard"); if(!sec||!me) return;
+  const adm=isAdm();
+  $("#yAddBtn").style.display=adm?"":"none"; $("#yPhotoBtn").style.display=adm?"":"none";
+  $("#yardLead").textContent=adm?"დააჭირე „ახალი დავალება“, მონიშნე რუკაზე ადგილი და მიუთითე, რა დაასაწყობონ.":"დავალებები რუკაზე ჩანს. დააჭირე წითელ ან ლურჯ ნიშანს და ნახავ, რა და სად უნდა დაასაწყობო.";
+  $("#yHint").textContent=yAdd?"👆 დააჭირე რუკაზე იმ ადგილს, სადაც უნდა დაასაწყობონ.":"";
+  $("#yMap").classList.toggle("adding",yAdd);
+  $("#yMap").style.width=(yZoom*100)+"%"; $("#yZoomLbl").textContent=Math.round(yZoom*100)+"%";
+  const ids=Object.keys(yard).sort((a,b)=>(yard[b].at||0)-(yard[a].at||0));
+  const vis=ids.filter(id=>yFilter==="all"||(yFilter==="done"?yard[id].status==="done":yard[id].status!=="done"));
+  // ნიშნები და ზონები (რუკაზე — აქტიურები + არჩეული)
+  const onMap=ids.filter(id=>yard[id].status!=="done"||yFilter!=="act"||id===ySel);
+  let z="",p="";
+  onMap.forEach((id,i)=>{
+    const t=yard[id], n=ids.length-ids.indexOf(id);
+    const sz=num(t.zone);
+    if(sz>0) z+=`<div class="yZone ${t.status}" style="left:${t.x*100}%;top:${t.y*100}%;width:${sz}%;aspect-ratio:1"></div>`;
+    p+=`<button class="yPin ${t.status}${id===ySel?" sel":""}" type="button" style="left:${t.x*100}%;top:${t.y*100}%" onclick="event.stopPropagation();ySelect('${id}')">📍<span class="yn">${n}</span></button>`;
+  });
+  if(yTmp){ const sz=num($("#yZone").value); if(sz>0) z+=`<div class="yZone yTmp" style="left:${yTmp.x*100}%;top:${yTmp.y*100}%;width:${sz}%;aspect-ratio:1"></div>`;
+    p+=`<button class="yPin sel" type="button" style="left:${yTmp.x*100}%;top:${yTmp.y*100}%;color:#ffb300">📍</button>`; }
+  $("#yZones").innerHTML=z; $("#yPins").innerHTML=p;
+  // სია
+  $("#yList").innerHTML=vis.length?vis.map(id=>{
+    const t=yard[id], n=ids.length-ids.indexOf(id);
+    return `<div class="yTask ${t.status}${id===ySel?" sel":""}" onclick="ySelect('${id}',true)">
+      <div style="font-size:24px">📍</div>
+      <div class="yt"><b>${n}. ${esc(t.text||"")}</b>${t.qty?`<small>${esc(t.qty)}</small>`:""}
+        <small>${Y_ST[t.status]||t.status}${t.assignee?" · "+esc(uname(t.assignee)):""} · ${dstr(t.at)}</small></div></div>`;
+  }).join(""):`<div class="card"><div class="empty">დავალება არ არის</div></div>`;
+  ["Act","Done","All"].forEach(k=>$("#yf"+k).classList.toggle("ghost",!((k==="Act"&&yFilter==="act")||(k==="Done"&&yFilter==="done")||(k==="All"&&yFilter==="all"))));
+  renderYardDet();
+}
+function renderYardDet(){
+  const box=$("#yDet"); const t=ySel&&yard[ySel];
+  if(!t){ box.classList.add("hidden"); return; }
+  const adm=isAdm(), mushi=me.role==="mushi";
+  const mineOk=mushi&&(!t.assignee||t.assignee===me.uid);
+  box.classList.remove("hidden");
+  box.innerHTML=`<div class="row"><div><div style="font-size:20px;font-weight:700">${esc(t.text||"")}</div>
+      ${t.qty?`<div style="font-size:15px;margin-top:2px">${esc(t.qty)}</div>`:""}</div>
+      <span class="st ${t.status==="done"?"issued":t.status==="doing"?"picking":"new"}" style="margin-left:auto">${Y_ST[t.status]||""}</span></div>
+    <p class="note" style="margin:8px 0">${esc(uname(t.by))} · ${dstr(t.at)}${t.assignee?" · შემსრულებელი: "+esc(uname(t.assignee)):""}
+      ${t.status==="done"?` · შეასრულა: ${esc(uname(t.doneBy))} · ${dstr(t.doneAt)}`:""}${t.doneNote?`<br>შენიშვნა: ${esc(t.doneNote)}`:""}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      ${(mineOk||adm)&&t.status==="new"?`<button class="btn" type="button" onclick="yStatus('${ySel}','doing')">▶️ დავიწყე</button>`:""}
+      ${(mineOk||adm)&&t.status!=="done"?`<button class="btn big" type="button" style="background:#1e8e3e" onclick="yStatus('${ySel}','done')">✅ შესრულებულია</button>`:""}
+      ${adm&&t.status==="done"?`<button class="btn ghost" type="button" onclick="yStatus('${ySel}','new')">↩︎ ისევ გააქტიურება</button>`:""}
+      ${adm?`<button class="btn ghost" type="button" style="color:#b3261e" onclick="yDel('${ySel}')">🗑 წაშლა</button>`:""}
+      <button class="btn ghost" type="button" onclick="ySel=null;renderYard()">დახურვა</button>
+    </div>`;
+}
+window.ySelect=(id,scroll)=>{
+  ySel=id; yAdd=false; yTmp=null; $("#yForm").classList.add("hidden"); renderYard();
+  const t=yard[id]; if(!t) return;
+  const w=$("#yMapWrap"), m=$("#yMap");
+  w.scrollTo({left:Math.max(0,t.x*m.clientWidth-w.clientWidth/2),top:Math.max(0,t.y*m.clientHeight-w.clientHeight/2),behavior:"smooth"});
+  if(scroll) $("#yMapWrap").scrollIntoView({behavior:"smooth",block:"start"});
+};
+window.yStatus=async(id,st)=>{
+  const t=yard[id]; if(!t) return;
+  const upd={status:st};
+  if(st==="doing"){ upd.takenBy=me.uid; upd.takenAt=TS; }
+  if(st==="done"){ const n=prompt("შენიშვნა (არასავალდებულო — შეგიძლია ცარიელი დატოვო):",""); if(n===null) return; upd.doneBy=me.uid; upd.doneAt=TS; upd.doneNote=(n||"").trim(); }
+  if(st==="new"){ upd.doneBy=null; upd.doneAt=null; upd.doneNote=null; }
+  try{ await db.ref("yard/tasks/"+id).update(upd); }catch(e){ alert("ვერ შეინახა: "+(e.code||e.message)); }
+};
+window.yDel=async id=>{
+  const t=yard[id]; if(!t) return;
+  if(!confirm("წაიშალოს დავალება „"+(t.text||"")+"“?")) return;
+  try{ await db.ref("yard/tasks/"+id).remove(); ySel=null; }catch(e){ alert("ვერ წაიშალა: "+(e.code||e.message)); }
+};
+function yardInit(){
+  if(!$("#v-yard")||$("#yQuick").children.length) return;
+  $("#yQuick").innerHTML=Y_QUICK.map(q=>`<button type="button" data-q="${q}">${q}</button>`).join("");
+  $("#yQuick").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const q=b.dataset.q;
+    [...$("#yQuick").children].forEach(x=>x.classList.toggle("on",x===b));
+    if(q!=="სხვა"){ $("#yText").value=q; } else { $("#yText").value=""; $("#yText").focus(); } };
+  const zoom=d=>{ yZoom=Math.min(4,Math.max(1,Math.round((yZoom+d)*4)/4)); renderYard(); };
+  $("#yZoomIn").onclick=()=>zoom(.5); $("#yZoomOut").onclick=()=>zoom(-.5);
+  $("#yAddBtn").onclick=()=>{ yAdd=true; ySel=null; yTmp=null; $("#yForm").classList.add("hidden"); if(yZoom<2) yZoom=2; renderYard(); $("#yMapWrap").scrollIntoView({behavior:"smooth",block:"start"}); };
+  $("#yMap").onclick=e=>{
+    if(!yAdd) return;
+    const r=$("#yMap").getBoundingClientRect();
+    yTmp={x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))};
+    yAdd=false; $("#yAssign").innerHTML=mushiOptions("","ნებისმიერი მუშა"); $("#yForm").classList.remove("hidden"); renderYard();
+    $("#yForm").scrollIntoView({behavior:"smooth",block:"nearest"});
+  };
+  $("#yZone").onchange=()=>renderYard();
+  $("#yCancel").onclick=()=>{ yTmp=null; yAdd=false; $("#yForm").classList.add("hidden"); renderYard(); };
+  $("#ySave").onclick=async()=>{
+    const text=$("#yText").value.trim();
+    if(!yTmp){ alert("ჯერ რუკაზე მონიშნე ადგილი."); return; }
+    if(!text){ alert("მიუთითე, რა უნდა დაასაწყობონ."); return; }
+    const rec={text,qty:$("#yQty").value.trim(),zone:num($("#yZone").value),x:Math.round(yTmp.x*10000)/10000,y:Math.round(yTmp.y*10000)/10000,
+      status:"new",by:me.uid,at:TS}; const a=$("#yAssign").value; if(a) rec.assignee=a;
+    try{ const ref=db.ref("yard/tasks").push(); await ref.set(rec); ySel=ref.key; yTmp=null; $("#yForm").classList.add("hidden"); $("#yText").value=""; $("#yQty").value=""; [...$("#yQuick").children].forEach(x=>x.classList.remove("on")); }
+    catch(e){ alert(/permission/i.test(e.code||e.message||"")?"ბაზამ არ მიიღო — ატვირთე ახალი წესები (rules-v6).":"ვერ შეინახა: "+(e.code||e.message)); }
+  };
+  [["Act","act"],["Done","done"],["All","all"]].forEach(([k,v])=>{ $("#yf"+k).onclick=()=>{ yFilter=v; renderYard(); }; });
+  $("#yPhotoBtn").onclick=()=>$("#yPhotoIn").click();
+  $("#yPhotoIn").onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=""; yPhotoPick(f); };
+  $("#yImg").onerror=()=>{ $("#yHint").textContent="⚠️ რუკის ფაილი territory.jpg ვერ ჩაიტვირთა — ატვირთე GitHub-ზე ამავე საქაღალდეში."; };
+}
+
+let yMapMeta=null;
+function yMapLoad(meta){
+  yMapMeta=meta||null; const info=$("#yPhotoInfo");
+  if(!meta||!meta.at){ if(info) info.textContent=""; return; }
+  if(info) info.textContent="რუკის ფოტო განახლებულია: "+dstr(meta.at);
+  let c=null; try{ c=JSON.parse(localStorage.getItem("yardMap")||"null"); }catch(_){}
+  if(c&&c.at===meta.at&&c.img){ $("#yImg").src=c.img; return; }
+  db.ref("yard/map").once("value").then(sn=>{
+    const img=sn.val(); if(!img) return; $("#yImg").src=img;
+    try{ localStorage.setItem("yardMap",JSON.stringify({at:meta.at,img})); }catch(_){}
+  }).catch(()=>{});
+}
+async function yPhotoPick(file){
+  if(!file||!isAdm()) return;
+  const hint=$("#yHint"); hint.textContent="⏳ ფოტო მუშავდება...";
+  try{
+    let bmp;
+    try{ bmp=await createImageBitmap(file,{imageOrientation:"from-image"}); }
+    catch(_){ bmp=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=URL.createObjectURL(file); }); }
+    const W=bmp.width||bmp.naturalWidth, H=bmp.height||bmp.naturalHeight, k=Math.min(1,1600/Math.max(W,H));
+    const cv=document.createElement("canvas"); cv.width=Math.round(W*k); cv.height=Math.round(H*k);
+    cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+    let q=.8, url=cv.toDataURL("image/jpeg",q);
+    while(url.length>1000000&&q>.4){ q-=.1; url=cv.toDataURL("image/jpeg",q); }
+    if(!confirm("ახალი ფოტო ყველასთვის ჩაანაცვლებს ძველს.\n\nძველი დავალებების ნიშნები ძველ ადგილას დარჩება, ამიტომ თუ კადრი შეიცვალა, ისინი შეიძლება გადაიწიოს.\n\nგაგრძელება?")){ hint.textContent=""; return; }
+    hint.textContent="⏳ იტვირთება...";
+    await db.ref("yard/map").set(url);
+    await db.ref("yard/mapMeta").set({at:TS,by:me.uid,w:cv.width,h:cv.height});
+    $("#yImg").src=url; hint.textContent="✅ რუკის ფოტო განახლდა.";
+    setTimeout(()=>{ if(hint.textContent.indexOf("✅")===0) hint.textContent=""; },4000);
+  }catch(e){
+    hint.textContent="⚠️ ვერ განახლდა: "+(/permission/i.test(e.code||e.message||"")?"ატვირთე ახალი წესები (rules-v6)":(e.code||e.message||e));
+  }
+}
+let yardSeen=null;
+function yardAlertCheck(){
+  if(!me||me.role!=="mushi") return;
+  const mine=new Set(yMineOpen().filter(id=>yard[id].status==="new"));
+  if(yardSeen===null){ yardSeen=mine; return; }
+  const fresh=[...mine].filter(id=>!yardSeen.has(id)); yardSeen=mine;
+  if(!fresh.length) return;
+  let box=$("#sigBox"); if(!box){ box=document.createElement("div"); box.id="sigBox"; document.body.appendChild(box); }
+  const t0=yard[fresh[0]]; const t=document.createElement("div"); t.className="sigT";
+  t.innerHTML=`<span class="sg-ic">📍</span><span class="sg-tx"><b>ახალი დასაწყობების დავალება${fresh.length>1?" (+"+(fresh.length-1)+")":""}</b><small>${esc(t0.text||"")}${t0.qty?" · "+esc(t0.qty):""}</small></span><button type="button">რუკა</button><button type="button" class="sg-x" aria-label="დახურვა">×</button>`;
+  const kill=()=>{ if(t.parentNode) t.remove(); };
+  t.querySelector("button").onclick=()=>{ kill(); try{ go("yard"); }catch(_){} ySelect(fresh[0]); };
+  t.querySelector(".sg-x").onclick=kill;
+  box.appendChild(t); while(box.children.length>3) box.firstChild.remove();
+  setTimeout(kill,120000); sigBeep(3,1.4); try{ navigator.vibrate&&navigator.vibrate([400,150,400,150,400]); }catch(_){}
+}
 
 /* ---------- one order ---------- */
 function renderOne(){
@@ -8232,6 +8453,7 @@ function betonBadgesUpdate(){
   const nSec=ls.filter(l=>!l.exited&&!l.voided).length;
   setBadge($(".homeCard[data-g=beton]"),["admin","tanaadmini","bugalteri"].includes(me.role)?pendDoc.size:0);
   setBadge($$("#menuGrid .appTile").find(b=>b.dataset.v==="bt-docs"),pendDoc.size);
+  setBadge($$("#menuGrid .appTile").find(b=>b.dataset.v==="yard"),me.role==="mushi"?yMineOpen().length:0);
   setBadge($("#boDocMenu .appTile[data-k=todo]"),nDoc);
   setBadge($("#boSecMenu .appTile[data-k=todo]"),nSec);
   const n=["admin","tanaadmini","bugalteri","beton_doc"].includes(me.role)?nDoc:0;
