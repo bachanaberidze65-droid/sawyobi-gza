@@ -7686,7 +7686,57 @@ function spInit(){
   });
 }
 spInit();
+let spDTab="stock", spDQ="";
+window.spDSet=t=>{ spDTab=t; renderDash("septik"); };
+window.spDPay=d=>{ spPayShift0(d); renderDash("septik"); };
+function spPayShift0(d){ const [y,m]=spPayMonth.split("-").map(Number); const x=new Date(y,m-1+d,1); spPayMonth=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"); }
+window.spDSearch=v=>{ spDQ=v; renderDash("septik"); setTimeout(()=>{const i=$("#spDQ"); if(i){i.focus(); i.setSelectionRange(v.length,v.length);}},0); };
+function spDirDash(start){
+  const tabs=[["stock","📦","ნაშთი","#d98a2b,#b0681a"],["disp","🚛","გაცემული","#3b82c4,#235a91"],["inst","🕳️","ჩაფლული","#17a2b8,#0f7a8c"],["pay","💰","ხელფასები","#c9a227,#9a7a14"]];
+  let h=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">`+tabs.map(t=>`<button class="appTile" style="${spDTab===t[0]?"outline:3px solid var(--seal);border-radius:16px":""}" onclick="spDSet('${t[0]}')"><span class="ico" style="background:linear-gradient(145deg,${t[3].split(",")[0]},${t[3].split(",")[1]})">${t[1]}</span><span class="lb">${t[2]}</span></button>`).join("")+`</div>`;
+  const inP=d=>d&&new Date(d+"T00:00:00").getTime()>=start;
+  const rows=Object.keys(spEntries).map(id=>({id,...spEntries[id]})).filter(e=>inP(e.date));
+  const tbl=(head,body)=>`<div class="tbl-wrap" style="border:none"><table><thead><tr>${head.map((x,i)=>`<th${i?' class="num"':""}>${x}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  if(spDTab==="stock"){
+    const sum=t=>rows.filter(e=>e.type===t).reduce((a,e)=>a+num(e.qty),0);
+    const st=spStock(), ids=Object.keys(st);
+    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(sum("production"))}</div><div class="l">დამზადებული</div></div><div class="dashStat"><div class="n">${fmt(sum("dispatch"))}</div><div class="l">გაცემული</div></div><div class="dashStat"><div class="n">${fmt(sum("defect"))}</div><div class="l">დეფექტური</div></div></div>`;
+    h+=`<div class="dashCard"><h3>სეპტიკის ნაშთი საწყობში (სულ)</h3>${tbl(["პროდუქცია","დამზადებული","გაცემული","ნაშთი"],ids.length?ids.map(k=>{const r=st[k],b=r.made-r.out;return `<tr><td>${esc(r.name)}</td><td class="num mono">${fmt(r.made)}</td><td class="num mono">${fmt(r.out)}</td><td class="num mono" style="font-weight:700;${b<0?"color:#b3261e":""}">${fmt(b)}</td></tr>`}).join(""):'<tr><td colspan="4" class="empty">მონაცემი არ არის</td></tr>')}</div>`;
+    const mids=Object.keys(spMats).sort((a,b)=>String(spMats[a].name).localeCompare(String(spMats[b].name),"ka"));
+    const led=Object.values(spLedger).filter(l=>inP(l.date));
+    h+=`<div class="dashCard"><h3>მასალა — ფხვნილი / გრანულა</h3>${tbl(["მასალა","შემოვიდა (პერიოდი)","დაიხარჯა (პერიოდი)","ნაშთი"],mids.length?mids.map(k=>{const u=esc(spMats[k].unit||""),inn=led.filter(l=>l.materialId===k&&l.type==="in").reduce((a,l)=>a+num(l.qty),0),out=led.filter(l=>l.materialId===k&&l.type!=="in").reduce((a,l)=>a+num(l.qty),0),b=spMatBal(k);return `<tr><td><b>${esc(spMats[k].name)}</b></td><td class="num mono">${fmt(inn)} ${u}</td><td class="num mono">${fmt(out)} ${u}</td><td class="num mono" style="font-weight:700;${b<0?"color:#b3261e":""}">${fmt(b)} ${u}</td></tr>`}).join(""):'<tr><td colspan="4" class="empty">მასალა არ არის დამატებული</td></tr>')}</div>`;
+    h+=dashBars("დამზადებული პერიოდში",(()=>{const o={};rows.filter(e=>e.type==="production").forEach(e=>{const n=spPName(e);o[n]=(o[n]||0)+num(e.qty)});return o})(),"ც");
+  }
+  else if(spDTab==="disp"){
+    const ds=rows.filter(e=>e.type==="dispatch").sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
+    const byC={}; ds.forEach(e=>{const c=e.client||"—";byC[c]=(byC[c]||0)+num(e.qty)});
+    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(ds.reduce((a,e)=>a+num(e.qty),0))}</div><div class="l">გაცემული ცალი</div></div><div class="dashStat"><div class="n">${Object.keys(byC).length}</div><div class="l">მიმღები</div></div></div>`;
+    h+=dashBars("ვის რამდენი მივეცით",byC,"ც");
+    h+=`<div class="dashCard"><h3>გაცემის სია</h3>${ds.length?tbl(["თარიღი","ვის / პროდუქცია","ცალი"],ds.map(e=>{const sr=spSerialsOf(e.id);return `<tr><td>${geoDate(e.date)}</td><td style="text-align:left">${esc(e.client||"—")}<br><span class="note" style="margin:0">${esc(spPName(e))}${e.taker?" · "+esc(e.taker):""}${sr.length?" · №"+sr.map(esc).join(", "):""}</span></td><td class="num mono">${fmt(num(e.qty))}</td></tr>`}).join("")):'<p class="note">ამ პერიოდში გაცემა არ არის.</p>'}</div>`;
+  }
+  else if(spDTab==="inst"){
+    const us=spUnitList(), ins=us.filter(u=>u.status==="installed").length;
+    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${us.length}</div><div class="l">ნომრით გაცემული</div></div><div class="dashStat"><div class="n">${ins}</div><div class="l">ჩაფლული</div></div><div class="dashStat"><div class="n">${us.length-ins}</div><div class="l">ჩასაფლავი</div></div></div>`;
+    h+=`<input id="spDQ" type="text" placeholder="🔎 კომპანია ან ნომერი" value="${esc(spDQ)}" oninput="spDSearch(this.value)" style="margin-bottom:10px">`;
+    const g={}; us.forEach(u=>{const k=u.clientId||("n:"+(u.client||""));(g[k]=g[k]||{name:u.client||"—",u:[]}).u.push(u)});
+    Object.keys(g).forEach(k=>{ if(clients[k]) g[k].name=cliName(clients[k]); });
+    const q=spDQ.trim().toLowerCase();
+    let list=Object.keys(g).map(k=>g[k]).filter(r=>!q||r.name.toLowerCase().includes(q)||r.u.some(u=>String(u.serial).toLowerCase().includes(q))).sort((a,b)=>b.u.length-a.u.length);
+    h+=list.length?list.map(r=>{const i=r.u.filter(u=>u.status==="installed").sort((a,b)=>spSerialCmp(a.serial,b.serial)),pn=r.u.filter(u=>u.status!=="installed").sort((a,b)=>spSerialCmp(a.serial,b.serial));
+      return `<div class="dashCard"><div class="row" style="align-items:center;margin:0"><div class="grow"><b>${esc(r.name)}</b></div><span class="muted" style="font-family:var(--mono);font-size:12px">ჩაფლ. ${i.length} / გაცემ. ${r.u.length}</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${i.map(u=>`<span class="chip" style="background:#e3f1ec;color:#1f7a5c">✓ ${esc(u.serial)}</span>`).join("")}${pn.map(u=>`<span class="chip" style="background:#fff3dc;color:#8a5a00">⏳ ${esc(u.serial)}</span>`).join("")}</div></div>`}).join(""):'<div class="dashCard"><p class="note">ჩანაწერი არ არის.</p></div>';
+  }
+  else {
+    const d=spPayCalc(spPayMonth), [y,m]=spPayMonth.split("-").map(Number);
+    h+=`<div class="row" style="align-items:center;justify-content:center;margin-bottom:10px"><button class="btn ghost sm" onclick="spDPay(-1)">←</button><b style="min-width:150px;text-align:center">${KA_MONTHS[m-1]} ${y}</b><button class="btn ghost sm" onclick="spDPay(1)">→</button>${d.closed?'<span class="chip" style="background:#e3f1ec;color:#1f7a5c;margin-left:8px">🔒 დახურულია</span>':""}</div>`;
+    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${spPf(d.totals.qty)}</div><div class="l">დამზადებული ცალი</div></div><div class="dashStat"><div class="n">${spPf(d.totals.net)}</div><div class="l">სულ ხელფასი ₾</div></div></div>`;
+    h+=`<div class="dashCard"><h3>თანამშრომლები</h3>${d.rows.length?tbl(["გვარი, სახელი","ხელფასი","პრემია","გამომუშ.","სულ ₾"],d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${spPf(r.salary)}</td><td class="num">${spPf(r.bonus)}</td><td class="num">${spPf(r.earned)}</td><td class="num"><b>${spPf(r.net)}</b></td></tr>`).join("")+`<tr><td><b>ჯამი</b></td><td class="num">${spPf(d.totals.salary)}</td><td class="num">${spPf(d.totals.bonus)}</td><td class="num">${spPf(d.totals.earned)}</td><td class="num"><b>${spPf(d.totals.net)}</b></td></tr>`):'<p class="note">თანამშრომლები არ არის.</p>'}</div>`;
+    const dd=d.days.filter(x=>x.qty>0);
+    if(dd.length) h+=`<div class="dashCard"><h3>დღეების მიხედვით</h3>${tbl(["თარიღი","ცალი","თანხა ₾"],dd.map(x=>`<tr><td>${geoDate(x.date)}</td><td class="num">${spPf(x.qty)}</td><td class="num">${spPf(x.amount)}</td></tr>`).join(""))}</div>`;
+  }
+  return h;
+}
 function spDash(start){
+  if(me&&me.role==="director") return spDirDash(start);
   const rows=Object.values(spEntries).filter(e=>e.date&&new Date(e.date+"T00:00:00").getTime()>=start);
   const sum=t=>rows.filter(e=>e.type===t).reduce((a,e)=>a+num(e.qty),0);
   const by=t=>{const o={};rows.filter(e=>e.type===t).forEach(e=>{const n=spPName(e);o[n]=(o[n]||0)+num(e.qty)});return o};
