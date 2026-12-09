@@ -7726,7 +7726,6 @@ function spDirDash(start){
     const byC={}, sg=e=>e.type==="return"?-1:1; ds.forEach(e=>{const c=e.client||"—";byC[c]=(byC[c]||0)+sg(e)*num(e.qty)});
     h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(ds.reduce((a,e)=>a+sg(e)*num(e.qty),0))}</div><div class="l">გაცემული ცალი (დაბრუნების გარეშე)</div></div><div class="dashStat"><div class="n">${Object.keys(byC).length}</div><div class="l">მიმღები</div></div></div>`;
     h+=dashBars("ვის რამდენი მივეცით",byC,"ც");
-    h+=`<div class="dashCard"><h3>გაცემის სია</h3>${ds.length?tbl(["თარიღი","ვის / პროდუქცია","ცალი"],ds.map(e=>{const rt=e.type==="return", sr=rt?spParseSerials(e.serials):spSerialsOf(e.id);return `<tr style="${rt?"background:#fff1e0":""}"><td>${geoDate(e.date)}</td><td style="text-align:left">${rt?"↩ <b>დაბრუნება:</b> ":""}${esc(e.client||"—")}<br><span class="note" style="margin:0">${esc(spPName(e))}${e.taker?" · "+esc(e.taker):""}${sr.length?" · №"+sr.map(esc).join(", "):""}</span></td><td class="num mono">${rt?"−":""}${fmt(num(e.qty))}</td></tr>`}).join("")):'<p class="note">ამ პერიოდში გაცემა არ არის.</p>'}</div>`;
   }
   else if(spDTab==="inst"){
     const rs=spRetSerials(), us=spUnitList().filter(u=>!rs[String(u.serial)]), ins=us.filter(u=>u.status==="installed").length;
