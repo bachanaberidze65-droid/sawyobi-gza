@@ -1879,6 +1879,11 @@ section:not(.menuMode) > .appGridL{display:none}
       <div class="row" style="gap:8px;margin-bottom:12px">
         <button class="btn ghost sm on" id="boSecTabTodo">გასაშვები</button>
         <button class="btn ghost sm" id="boSecTabHist">გასულების ისტორია</button>
+        <button class="btn ghost sm" id="boSecTabSp">სეპტიკი</button>
+      </div>
+      <div id="boSecSp" class="hidden">
+        <p class="lead">სეპტიკი, რომელიც ეს-ესაა გავიდა — დააჭირე „✓ გავიდა".</p>
+        <div id="boSecSpList"></div>
       </div>
       <div id="boSecTodo">
         <p class="lead">მონიშნე მანქანა, რომელიც ეს-ესაა გავიდა.</p>
@@ -6711,6 +6716,8 @@ const spCanProd=()=>me&&SP_ROLES_PROD.includes(me.role);
 const spCanDisp=()=>me&&SP_ROLES_DISP.includes(me.role);
 const spCanView=()=>me&&SP_ROLES_VIEW.includes(me.role);
 const spIsAdm=()=>me&&(me.role==="admin"||me.role==="tanaadmini");
+let spExits={};
+const SP_EXIT_FROM="2026-12-09"; /* ამ თარიღამდე გაცემული სეპტიკები გასულად ითვლება */
 let spProducts={}, spGroups={}, spEmps={}, spEntries={}, spSettings={}, spClosed={}, spMats={}, spLedger={};
 let spPayMonth=todayISO().slice(0,7);
 let spMode="production", spWorkers={}, spOpenMonth=todayISO().slice(0,7), spOpenDay=null, spListening=false;
@@ -6722,6 +6729,7 @@ function spStartListeners(){
   on("groups",v=>{spGroups=v});
   on("employees",v=>{spEmps=v});
   on("entries",v=>{spEntries=v});
+  on("exits",v=>{spExits=v});
   on("settings",v=>{spSettings=v});
   on("closed",v=>{spClosed=v});
   on("materials",v=>{spMats=v});
@@ -7770,8 +7778,10 @@ function spDirDash(start){
   else if(spDTab==="disp"){
     const ds=rows.filter(e=>e.type==="dispatch"||e.type==="return").sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
     const byC={}, sg=e=>e.type==="return"?-1:1; ds.forEach(e=>{const c=e.client||"—";byC[c]=(byC[c]||0)+sg(e)*num(e.qty)});
-    { const per={}; ds.forEach(e=>{const n=spPName(e); per[n]=(per[n]||0)+sg(e)*num(e.qty);});
-      h+=`<div class="dashStats">`+Object.keys(per).sort((a,b)=>a.localeCompare(b,"ka",{numeric:true})).map(n=>`<div class="dashStat"><div class="n">${fmt(per[n])}</div><div class="l">${esc(n)} — გაცემული</div></div>`).join("")+`</div>`; }
+    { const per={}; ds.forEach(e=>{const n=spPName(e); const r=per[n]||(per[n]={o:0,x:0,w:0}); const q=num(e.qty); r.o+=sg(e)*q; if(e.type==="dispatch"){ if(spExits[e.id]||String(e.date)<SP_EXIT_FROM) r.x+=q; else r.w+=q; } });
+      h+=Object.keys(per).sort((a,b)=>a.localeCompare(b,"ka",{numeric:true})).map(n=>`<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(n)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${blk(per[n].o,"გაცემული",PAL.out)}${blk(per[n].x,"გასული (დაცვამ დაადასტურა)",PAL.prod)}${blk(per[n].w,"გასასვლელი (ელოდება)",PAL.bal)}</div></div>`).join("")||'<div class="dashCard"><p class="note">ამ პერიოდში გაცემა არ არის.</p></div>'; }
+    { const ex=Object.keys(spExits).map(id=>({id,...spExits[id],e:spEntries[id]})).filter(x=>x.e&&inP(x.e.date)).sort((a,b)=>(num(b.at))-(num(a.at))).slice(0,12);
+      h+=`<div class="dashCard"><h3 style="margin:0 0 8px">🛡️ დაცვის დადასტურებები</h3>`+(ex.length?ex.map(x=>`<div class="row" style="align-items:center;margin:0;padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>${esc(x.e.client||"—")}</b><div class="note" style="margin:2px 0 0">${esc(spPName(x.e))} × ${fmt(num(x.e.qty))}${x.name?" · "+esc(x.name):""}</div></div><span class="chip" style="background:#e1efe9;color:#17614f">✓ ${typeof x.at==="number"?new Date(x.at).toLocaleString("ka",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"გავიდა"}</span></div>`).join(""):'<p class="note">დაცვის დადასტურება ამ პერიოდში ჯერ არ არის (09.12.2026-მდე გაცემული ავტომატურად გასულია).</p>')+`</div>`; }
     h+=dashBars("ვის რამდენი მივეცით (ყველა პროდუქცია)",byC,"ც");
   }
   else if(spDTab==="inst"){
@@ -8504,7 +8514,8 @@ staffMenu("bo-doc","boDocMenu",[
 ]);
 staffMenu("bo-sec","boSecMenu",[
   {k:"todo",ic:"🚪",label:"გასაშვები მანქანები",c1:"#d98a2b",c2:"#b0681a",tab:"boSecTabTodo"},
-  {k:"hist",ic:"📚",label:"გასულების ისტორია",c1:"#3b82c4",c2:"#235a91",tab:"boSecTabHist"}
+  {k:"hist",ic:"📚",label:"გასულების ისტორია",c1:"#3b82c4",c2:"#235a91",tab:"boSecTabHist"},
+  {k:"sp",ic:"🛢️",label:"სეპტიკის გასვლა",c1:"#17a2b8",c2:"#0f7a8c",tab:"boSecTabSp"}
 ]);
 
 /* ---- სიგნალი: ახალი დატვირთვა → ოთახი, ბუღალტერი, ადმინი, თანაადმინი ---- */
@@ -8713,8 +8724,26 @@ $("#boDocTabTodo")&&($("#boDocTabTodo").onclick=()=>{$("#boDocTabTodo").classLis
 $("#boDocTabHist")&&($("#boDocTabHist").onclick=()=>{$("#boDocTabHist").classList.add("on");$("#boDocTabTodo").classList.remove("on");$("#boDocTabHand")&&$("#boDocTabHand").classList.remove("on");$("#boDocHist").classList.remove("hidden");$("#boDocTodo").classList.add("hidden");$("#boDocHand")&&$("#boDocHand").classList.add("hidden");renderDocHist();});
 $("#boDocTabHand")&&($("#boDocTabHand").onclick=()=>{$("#boDocTabHand").classList.add("on");$("#boDocTabTodo").classList.remove("on");$("#boDocTabHist").classList.remove("on");$("#boDocHand").classList.remove("hidden");$("#boDocTodo").classList.add("hidden");$("#boDocHist").classList.add("hidden");initBhand("bodhand");});
 // ჩანართების გადართვა — დაცვა
-$("#boSecTabTodo")&&($("#boSecTabTodo").onclick=()=>{$("#boSecTabTodo").classList.add("on");$("#boSecTabHist").classList.remove("on");$("#boSecTodo").classList.remove("hidden");$("#boSecHist").classList.add("hidden");renderBoSec();});
-$("#boSecTabHist")&&($("#boSecTabHist").onclick=()=>{$("#boSecTabHist").classList.add("on");$("#boSecTabTodo").classList.remove("on");$("#boSecHist").classList.remove("hidden");$("#boSecTodo").classList.add("hidden");renderSecHist();});
+$("#boSecTabSp")&&($("#boSecTabSp").onclick=()=>{ ["#boSecTabTodo","#boSecTabHist"].forEach(x=>$(x).classList.remove("on")); $("#boSecTabSp").classList.add("on"); $("#boSecTodo").classList.add("hidden"); $("#boSecHist").classList.add("hidden"); $("#boSecSp").classList.remove("hidden"); spSecStart(); renderSpSec(); });
+let spSecOn=false, spSecEntries={};
+function spSecStart(){
+  if(spSecOn) return; spSecOn=true;
+  db.ref("septik/entries").orderByKey().limitToLast(120).on("value",sn=>{ spSecEntries=sn.val()||{}; renderSpSec(); },e=>console.warn("sp entries:",e&&e.code));
+  db.ref("septik/exits").orderByKey().limitToLast(300).on("value",sn=>{ spExits=sn.val()||{}; renderSpSec(); },e=>console.warn("sp exits:",e&&e.code));
+}
+function renderSpSec(){
+  const box=$("#boSecSpList"); if(!box||$("#boSecSp").classList.contains("hidden")) return;
+  const all=Object.keys(spSecEntries).map(id=>({id,...spSecEntries[id]})).filter(e=>e.type==="dispatch"&&String(e.date)>=SP_EXIT_FROM).sort((a,b)=>(b.jts||b.at||0)-(a.jts||a.at||0));
+  const wait=all.filter(e=>!spExits[e.id]), done=all.filter(e=>spExits[e.id]).slice(0,15);
+  const card=(e,ok)=>`<div class="card" style="margin-bottom:10px;border-left:6px solid ${ok?"#2e9e5b":"#e8710a"}"><div class="row" style="align-items:center;margin:0"><div class="grow"><b style="font-size:16px">${esc(e.client||"—")}</b><div class="note" style="margin:2px 0 0">${esc(e.productName||"სეპტიკი")} × <b>${fmt(num(e.qty))}</b>${e.taker?" · "+esc(e.taker):""}${e.car?" · "+esc(e.car):""}</div><div class="note" style="margin:2px 0 0">${geoDate(e.date)}${ok&&typeof spExits[e.id].at==="number"?" · გავიდა "+new Date(spExits[e.id].at).toLocaleTimeString("ka",{hour:"2-digit",minute:"2-digit"}):""}</div></div>${ok?'<span class="chip" style="background:#e3f1ec;color:#1f7a5c">✓ გავიდა</span>':`<button class="btn" onclick="spSecConfirm('${e.id}')">✓ გავიდა</button>`}</div></div>`;
+  box.innerHTML=(wait.length?wait.map(e=>card(e,false)).join(""):'<p class="note">გასაშვები სეპტიკი ახლა არ არის.</p>')+(done.length?'<h3 style="margin:16px 0 8px">ბოლო გასულები</h3>'+done.map(e=>card(e,true)).join(""):"");
+}
+window.spSecConfirm=async id=>{
+  if(!me||me.role!=="beton_sec") return;
+  try{ await db.ref("septik/exits/"+id).set({by:me.uid,name:me.name||"",at:TS}); }catch(e){ alert(_permMsg(e)); }
+};
+$("#boSecTabTodo")&&($("#boSecTabTodo").onclick=()=>{$("#boSecSp").classList.add("hidden");$("#boSecTabSp").classList.remove("on");$("#boSecTabTodo").classList.add("on");$("#boSecTabHist").classList.remove("on");$("#boSecTodo").classList.remove("hidden");$("#boSecHist").classList.add("hidden");renderBoSec();});
+$("#boSecTabHist")&&($("#boSecTabHist").onclick=()=>{$("#boSecSp").classList.add("hidden");$("#boSecTabSp").classList.remove("on");$("#boSecTabHist").classList.add("on");$("#boSecTabTodo").classList.remove("on");$("#boSecHist").classList.remove("hidden");$("#boSecTodo").classList.add("hidden");renderSecHist();});
 
 
 // ---- საბუთები (admin ჩანართში: ბუღალტერი/admin) ----
