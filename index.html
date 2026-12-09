@@ -121,6 +121,13 @@ nav button.on{color:#fff;border-left-color:var(--seal);background:rgba(0,0,0,.22
 #app.roDir #betonSubNav [data-bt="hand"],
 #app.roDir #betonSubNav [data-bt="docs"]{display:none !important}
 #app.roDir .ro-hide{display:none !important}
+.dTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.dTab{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px 9px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh-1);cursor:pointer;font:inherit;min-width:0;transition:background .15s,transform .15s}
+.dTab .dtIc{width:38px;height:38px;border-radius:12px;background:#eef3f1;display:flex;align-items:center;justify-content:center;font-size:21px}
+.dTab .dtLb{font-size:12.5px;font-weight:700;color:#24332f;line-height:1.15;text-align:center}
+.dTab.on{background:#0b4f45;border-color:#0b4f45}
+.dTab.on .dtIc{background:rgba(255,255,255,.16)}
+.dTab.on .dtLb{color:#fff}
 .dFlt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:var(--sh-1)}
 .dFlt .dfPills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .dFlt .dfPill{border:1px solid var(--line);background:#f4f6f5;color:#33413d;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
@@ -7722,7 +7729,7 @@ function spPayShift0(d){ const [y,m]=spPayMonth.split("-").map(Number); const x=
 window.spDSearch=v=>{ spDQ=v; renderDash("septik"); setTimeout(()=>{const i=$("#spDQ"); if(i){i.focus(); i.setSelectionRange(v.length,v.length);}},0); };
 function spDirDash(start){
   const tabs=[["stock","📦","ნაშთი","#d98a2b,#b0681a"],["disp","🚛","გაცემული","#3b82c4,#235a91"],["inst","🕳️","ჩაფლული","#17a2b8,#0f7a8c"],["pay","💰","ხელფასები","#c9a227,#9a7a14"]];
-  let h=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">`+tabs.map(t=>`<button class="appTile" style="${spDTab===t[0]?"background:#e6efe9;border-radius:16px;box-shadow:inset 0 0 0 2px var(--seal)":""}" onclick="spDSet('${t[0]}')"><span class="ico" style="background:linear-gradient(145deg,${t[3].split(",")[0]},${t[3].split(",")[1]})">${t[1]}</span><span class="lb" style="color:var(--txt);text-shadow:none">${t[2]}</span></button>`).join("")+`</div>`;
+  let h=`<div class="dTabs">`+tabs.map(t=>`<button type="button" class="dTab${spDTab===t[0]?" on":""}" onclick="spDSet('${t[0]}')"><span class="dtIc">${t[1]}</span><span class="dtLb">${t[2]}</span></button>`).join("")+`</div>`;
   const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   const now0=new Date(), pre=(n)=>{const d=new Date(now0);d.setDate(d.getDate()-n);return iso(d)}, t0=iso(now0), m0=t0.slice(0,8)+"01";
   const PR=[["მთელი","",""],["დღეს",t0,t0],["7 დღე",pre(6),t0],["30 დღე",pre(29),t0],["ეს თვე",m0,t0]];
