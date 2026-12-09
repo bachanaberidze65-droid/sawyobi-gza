@@ -2400,7 +2400,7 @@ function dashChipsRender(g){
   const box=$("#dashChips"); if(!box) return;
   if(!me||me.role!=="director"){ box.classList.add("hidden"); box.style.display="none"; return; }
   box.classList.remove("hidden"); box.style.display="grid";
-  const items=[["overview","შეჯამება"]].concat(NAV_GROUPS.filter(x=>x.g!=="sys"&&groupVisibleViews(x.g).length).map(x=>[x.g,x.label]));
+  const items=[].concat(NAV_GROUPS.filter(x=>x.g!=="sys"&&groupVisibleViews(x.g).length).map(x=>[x.g,x.label]));
   box.innerHTML=items.map(([k,l])=>`<button type="button" class="dRoom${k===g?" on":""}" data-dg="${k}">${k==="overview"?'<span class="dPh dPhIc">📊</span>':(NAV_PHOTOS[k]?`<span class="dPh"><img src="${NAV_PHOTOS[k]}" alt=""></span>`:`<span class="dPh dPhIc">${NAV_ICONS[k]||""}</span>`)}<span class="dTx">${esc(l)}</span></button>`).join("");
   box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ curGroup=b.dataset.dg; renderDash(b.dataset.dg); });
 }
