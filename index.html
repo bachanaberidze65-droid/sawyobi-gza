@@ -121,7 +121,8 @@ nav button.on{color:#fff;border-left-color:var(--seal);background:rgba(0,0,0,.22
 #app.roDir #betonSubNav [data-bt="hand"],
 #app.roDir #betonSubNav [data-bt="docs"]{display:none !important}
 #app.roDir .ro-hide{display:none !important}
-.dTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.dTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:640px){.dTabs{gap:5px}.dTab .dtLb{font-size:10.5px}.dTab .dtIc{width:32px;height:32px;font-size:18px}}
 .dTab{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px 9px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh-1);cursor:pointer;font:inherit;min-width:0;transition:background .15s,transform .15s}
 .dTab .dtIc{width:38px;height:38px;border-radius:12px;background:#eef3f1;display:flex;align-items:center;justify-content:center;font-size:21px}
 .dTab .dtLb{font-size:12.5px;font-weight:700;color:#24332f;line-height:1.15;text-align:center}
@@ -7749,12 +7750,12 @@ window.spDPay=d=>{ spPayShift0(d); renderDash("septik"); };
 function spPayShift0(d){ const [y,m]=spPayMonth.split("-").map(Number); const x=new Date(y,m-1+d,1); spPayMonth=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"); }
 window.spDSearch=v=>{ spDQ=v; renderDash("septik"); setTimeout(()=>{const i=$("#spDQ"); if(i){i.focus(); i.setSelectionRange(v.length,v.length);}},0); };
 function spDirDash(start){
-  const tabs=[["stock","📦","ნაშთი","#d98a2b,#b0681a"],["disp","🚛","გაცემული","#3b82c4,#235a91"],["inst","🕳️","ჩაფლული","#17a2b8,#0f7a8c"],["pay","💰","ხელფასები","#c9a227,#9a7a14"]];
+  const tabs=[["stock","📦","ნაშთი","#d98a2b,#b0681a"],["disp","🚛","გაცემული","#3b82c4,#235a91"],["inst","🕳️","ჩაფლული","#17a2b8,#0f7a8c"],["sec","🛡️","დაცვა","#0b4f45,#0b4f45"],["pay","💰","ხელფასები","#c9a227,#9a7a14"]];
   let h=`<div class="dTabs">`+tabs.map(t=>`<button type="button" class="dTab${spDTab===t[0]?" on":""}" onclick="spDSet('${t[0]}')"><span class="dtIc">${t[1]}</span><span class="dtLb">${t[2]}</span></button>`).join("")+`</div>`;
   const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   const now0=new Date(), pre=(n)=>{const d=new Date(now0);d.setDate(d.getDate()-n);return iso(d)}, t0=iso(now0), m0=t0.slice(0,8)+"01";
   const PR=[["მთელი","",""],["დღეს",t0,t0],["7 დღე",pre(6),t0],["30 დღე",pre(29),t0],["ეს თვე",m0,t0]];
-  if(spDTab==="stock"||spDTab==="disp") h+=`<div class="dFlt"><div class="dfPills">${PR.map(x=>`<button type="button" class="dfPill${spFrom===x[1]&&spTo===x[2]?" on":""}" onclick="spDRange('${x[1]}','${x[2]}')">${x[0]}</button>`).join("")}</div><div class="dfRow"><label class="dfBox"><span>დან</span><input type="date" value="${spFrom}" onchange="spDRange(this.value,spTo)"></label><span class="dfDash">→</span><label class="dfBox"><span>მდე</span><input type="date" value="${spTo}" onchange="spDRange(spFrom,this.value)"></label></div><p class="note" style="margin:8px 2px 0;font-size:12px">${spFrom||spTo?"პერიოდი: "+(spFrom?geoDate(spFrom):"…")+" — "+(spTo?geoDate(spTo):"…"):"მთელი პერიოდი"} · ნაშთი ყოველთვის სრულია</p></div>`;
+  if(spDTab==="stock"||spDTab==="disp"||spDTab==="sec") h+=`<div class="dFlt"><div class="dfPills">${PR.map(x=>`<button type="button" class="dfPill${spFrom===x[1]&&spTo===x[2]?" on":""}" onclick="spDRange('${x[1]}','${x[2]}')">${x[0]}</button>`).join("")}</div><div class="dfRow"><label class="dfBox"><span>დან</span><input type="date" value="${spFrom}" onchange="spDRange(this.value,spTo)"></label><span class="dfDash">→</span><label class="dfBox"><span>მდე</span><input type="date" value="${spTo}" onchange="spDRange(spFrom,this.value)"></label></div><p class="note" style="margin:8px 2px 0;font-size:12px">${spFrom||spTo?"პერიოდი: "+(spFrom?geoDate(spFrom):"…")+" — "+(spTo?geoDate(spTo):"…"):"მთელი პერიოდი"} · ნაშთი ყოველთვის სრულია</p></div>`;
   const blk=(v,l,c,u)=>`<div class="dBlk" style="background:${c[0]};color:${c[1]}"><b>${fmt(v)}${u?`<i>${u}</i>`:""}</b><em>${l}</em></div>`;
   const PAL={prod:["#e1efe9","#17614f"],out:["#e4ecf5","#25507a"],def:["#f6e4e2","#9b3a31"],bal:["#f5ead6","#855d12"]};
   const inP=d=>d&&(!spFrom||d>=spFrom)&&(!spTo||d<=spTo);
@@ -7779,11 +7780,18 @@ function spDirDash(start){
     const ds=rows.filter(e=>e.type==="dispatch"||e.type==="return").sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
     const byC={}, sg=e=>e.type==="return"?-1:1; ds.forEach(e=>{const c=e.client||"—";byC[c]=(byC[c]||0)+sg(e)*num(e.qty)});
     { const per={}; ds.forEach(e=>{const n=spPName(e); const r=per[n]||(per[n]={o:0,x:0,w:0}); const q=num(e.qty); r.o+=sg(e)*q; if(e.type==="dispatch"){ if(spExits[e.id]||String(e.date)<SP_EXIT_FROM) r.x+=q; else r.w+=q; } });
-      h+=Object.keys(per).sort((a,b)=>a.localeCompare(b,"ka",{numeric:true})).map(n=>`<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(n)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${blk(per[n].o,"გაცემული",PAL.out)}${blk(per[n].x,"გასული (დაცვამ დაადასტურა)",PAL.prod)}${blk(per[n].w,"გასასვლელი (ელოდება)",PAL.bal)}</div></div>`).join("")||'<div class="dashCard"><p class="note">ამ პერიოდში გაცემა არ არის.</p></div>'; }
-    if(spExitsErr) h+=`<div class="msg err" style="margin-bottom:10px">⚠ დაცვის დადასტურებები ვერ იკითხება (${esc(spExitsErr)}). Firebase-ში წესები (rules v8) უნდა გამოქვეყნდეს.</div>`;
-    { const ex=Object.keys(spExits).map(id=>({id,...spExits[id],e:spEntries[id]})).filter(x=>x.e&&inP(x.e.date)).sort((a,b)=>(num(b.at))-(num(a.at))).slice(0,12);
-      h+=`<div class="dashCard"><h3 style="margin:0 0 8px">🛡️ დაცვის დადასტურებები</h3>`+(ex.length?ex.map(x=>`<div class="row" style="align-items:center;margin:0;padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>${esc(x.e.client||"—")}</b><div class="note" style="margin:2px 0 0">${esc(spPName(x.e))} × ${fmt(num(x.e.qty))}${x.name?" · "+esc(x.name):""}</div></div><span class="chip" style="background:#e1efe9;color:#17614f">✓ ${typeof x.at==="number"?new Date(x.at).toLocaleString("ka",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"გავიდა"}</span></div>`).join(""):'<p class="note">დაცვის დადასტურება ამ პერიოდში ჯერ არ არის (09.12.2026-მდე გაცემული ავტომატურად გასულია).</p>')+`</div>`; }
+      h+=Object.keys(per).sort((a,b)=>a.localeCompare(b,"ka",{numeric:true})).map(n=>`<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(n)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${blk(per[n].o,"გაცემული",PAL.out)}</div></div>`).join("")||'<div class="dashCard"><p class="note">ამ პერიოდში გაცემა არ არის.</p></div>'; }
     h+=dashBars("ვის რამდენი მივეცით (ყველა პროდუქცია)",byC,"ც");
+  }
+  else if(spDTab==="sec"){
+    const all=Object.keys(spEntries).map(id=>({id,...spEntries[id]})).filter(e=>e.type==="dispatch"&&String(e.date)>=SP_EXIT_FROM&&inP(e.date)).sort((a,b)=>(b.jts||b.at||0)-(a.jts||a.at||0));
+    const sers={}; spUnitList().forEach(u=>{ if(u.dispatchEntryId) (sers[u.dispatchEntryId]=sers[u.dispatchEntryId]||[]).push(u.serial); });
+    const done=all.filter(e=>spExits[e.id]), wait=all.filter(e=>!spExits[e.id]);
+    const q=x=>x.reduce((a,e)=>a+num(e.qty),0);
+    if(spExitsErr) h+=`<div class="msg err" style="margin-bottom:10px">⚠ დაცვის დადასტურებები ვერ იკითხება (${esc(spExitsErr)}). Firebase-ში წესები უნდა გამოქვეყნდეს.</div>`;
+    h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px">${blk(q(done),"გავიდა (ცალი)",PAL.prod)}${blk(q(wait),"ელოდება გასვლას (ცალი)",PAL.bal)}</div>`;
+    const row=(e,ok)=>{ const ex=spExits[e.id]||{}, sr=(sers[e.id]||[]).sort(spSerialCmp); return `<div class="dashCard" style="margin-bottom:8px;border-left:6px solid ${ok?"#2e9e5b":"#e8710a"}"><div class="row" style="align-items:center;margin:0"><div class="grow"><b>${esc(e.client||"—")}</b><div class="note" style="margin:2px 0 0">${esc(spPName(e))} × <b>${fmt(num(e.qty))}</b>${e.taker?" · "+esc(e.taker):""}${e.car?" · "+esc(e.car):""}</div>${sr.length?`<div style="margin-top:4px"><span class="chip" style="background:#fff3b0;color:#5c4300;font-weight:700">№ ${sr.map(esc).join(", ")}</span></div>`:""}<div class="note" style="margin:3px 0 0">${geoDate(e.date)}${ok&&ex.name?" · დაადასტურა: "+esc(ex.name):""}</div></div>${ok?`<span class="chip" style="background:#e1efe9;color:#17614f">✓ გავიდა${typeof ex.at==="number"?" "+new Date(ex.at).toLocaleTimeString("ka",{hour:"2-digit",minute:"2-digit"}):""}</span>`:'<span class="chip" style="background:#f5ead6;color:#855d12">⏳ ელოდება</span>'}</div></div>`; };
+    h+=(wait.length?'<h3 style="margin:6px 0 8px">⏳ ჯერ არ გასულა</h3>'+wait.map(e=>row(e,false)).join(""):"")+(done.length?'<h3 style="margin:14px 0 8px">✓ გავიდა</h3>'+done.map(e=>row(e,true)).join(""):"")+(all.length?"":'<div class="dashCard"><p class="note">ამ პერიოდში გაცემა არ არის (09.12.2026-მდე გაცემული ავტომატურად გასულად ითვლება).</p></div>');
   }
   else if(spDTab==="inst"){
     const rs=spRetSerials(), us=spUnitList().filter(u=>!rs[String(u.serial)]), ins=us.filter(u=>u.status==="installed").length;
