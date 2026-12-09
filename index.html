@@ -121,6 +121,15 @@ nav button.on{color:#fff;border-left-color:var(--seal);background:rgba(0,0,0,.22
 #app.roDir #betonSubNav [data-bt="hand"],
 #app.roDir #betonSubNav [data-bt="docs"]{display:none !important}
 #app.roDir .ro-hide{display:none !important}
+.dashRooms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.dRoom{display:flex;flex-direction:column;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;min-width:0;font:inherit}
+.dRoom.on{border-color:var(--seal,#186090);box-shadow:0 0 0 2px var(--seal,#186090)}
+.dRoom .dPh{display:block;width:100%;aspect-ratio:520/340;overflow:hidden;background:#e9eef2}
+.dRoom .dPh img{width:100%;height:100%;object-fit:cover;display:block}
+.dRoom .dPhIc{display:flex;align-items:center;justify-content:center;font-size:26px}
+.dRoom .dPhIc svg{width:30px;height:30px}
+.dRoom .dTx{padding:5px 3px;font-size:11px;font-weight:700;text-align:center;line-height:1.2;color:var(--txt)}
+@media(max-width:640px){.dashRooms{grid-template-columns:repeat(3,1fr)}}
 .homeCardPhoto{padding:0;overflow:hidden;align-items:stretch;gap:0}
 .homeCardPhoto .homePhoto{display:block;width:100%;aspect-ratio:520/340;overflow:hidden;background:#e9eef2}
 .homeCardPhoto .homePhoto img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
@@ -698,7 +707,7 @@ section:not(.menuMode) > .appGridL{display:none}
           <option value="all">მთელი პერიოდი</option>
         </select>
       </div>
-      <div id="dashChips" class="hidden" style="display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px"></div>
+      <div id="dashChips" class="hidden dashRooms"></div>
       <div id="dashBody"></div>
     </section>
 
@@ -2390,9 +2399,9 @@ function dashBars(title, obj, unit){
 function dashChipsRender(g){
   const box=$("#dashChips"); if(!box) return;
   if(!me||me.role!=="director"){ box.classList.add("hidden"); box.style.display="none"; return; }
-  box.classList.remove("hidden"); box.style.display="flex";
-  const items=[["overview","📊 შეჯამება"]].concat(NAV_GROUPS.filter(x=>x.g!=="sys"&&groupVisibleViews(x.g).length).map(x=>[x.g,x.label]));
-  box.innerHTML=items.map(([k,l])=>`<button class="btn sm ${k===g?"":"ghost"}" style="white-space:nowrap;flex:none" data-dg="${k}">${esc(l)}</button>`).join("");
+  box.classList.remove("hidden"); box.style.display="grid";
+  const items=[["overview","შეჯამება"]].concat(NAV_GROUPS.filter(x=>x.g!=="sys"&&groupVisibleViews(x.g).length).map(x=>[x.g,x.label]));
+  box.innerHTML=items.map(([k,l])=>`<button type="button" class="dRoom${k===g?" on":""}" data-dg="${k}">${k==="overview"?'<span class="dPh dPhIc">📊</span>':(NAV_PHOTOS[k]?`<span class="dPh"><img src="${NAV_PHOTOS[k]}" alt=""></span>`:`<span class="dPh dPhIc">${NAV_ICONS[k]||""}</span>`)}<span class="dTx">${esc(l)}</span></button>`).join("");
   box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ curGroup=b.dataset.dg; renderDash(b.dataset.dg); });
 }
 function dashOverview(start){
@@ -7693,7 +7702,7 @@ function spPayShift0(d){ const [y,m]=spPayMonth.split("-").map(Number); const x=
 window.spDSearch=v=>{ spDQ=v; renderDash("septik"); setTimeout(()=>{const i=$("#spDQ"); if(i){i.focus(); i.setSelectionRange(v.length,v.length);}},0); };
 function spDirDash(start){
   const tabs=[["stock","📦","ნაშთი","#d98a2b,#b0681a"],["disp","🚛","გაცემული","#3b82c4,#235a91"],["inst","🕳️","ჩაფლული","#17a2b8,#0f7a8c"],["pay","💰","ხელფასები","#c9a227,#9a7a14"]];
-  let h=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">`+tabs.map(t=>`<button class="appTile" style="${spDTab===t[0]?"outline:3px solid var(--seal);border-radius:16px":""}" onclick="spDSet('${t[0]}')"><span class="ico" style="background:linear-gradient(145deg,${t[3].split(",")[0]},${t[3].split(",")[1]})">${t[1]}</span><span class="lb">${t[2]}</span></button>`).join("")+`</div>`;
+  let h=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">`+tabs.map(t=>`<button class="appTile" style="${spDTab===t[0]?"background:#e6efe9;border-radius:16px;box-shadow:inset 0 0 0 2px var(--seal)":""}" onclick="spDSet('${t[0]}')"><span class="ico" style="background:linear-gradient(145deg,${t[3].split(",")[0]},${t[3].split(",")[1]})">${t[1]}</span><span class="lb" style="color:var(--txt);text-shadow:none">${t[2]}</span></button>`).join("")+`</div>`;
   const inP=d=>d&&new Date(d+"T00:00:00").getTime()>=start;
   const rows=Object.keys(spEntries).map(id=>({id,...spEntries[id]})).filter(e=>inP(e.date));
   const tbl=(head,body)=>`<div class="tbl-wrap" style="border:none"><table><thead><tr>${head.map((x,i)=>`<th${i?' class="num"':""}>${x}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
