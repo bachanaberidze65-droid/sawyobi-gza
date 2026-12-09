@@ -2434,6 +2434,7 @@ function renderDash(g){
   const start=dashPeriodStart(p);
   const body=$("#dashBody");
   dashChipsRender(g);
+  { const pe=$("#dashPeriod"); if(pe) pe.style.display=(me&&me.role==="director"&&g==="septik")?"none":""; }
 
   if(g==="overview"){ body.innerHTML=dashOverview(start); }
   else if(g==="beton"){
@@ -7700,7 +7701,8 @@ function spInit(){
   });
 }
 spInit();
-let spDTab="stock", spDQ="";
+let spDTab="stock", spDQ="", spFrom="", spTo="";
+window.spDRange=(f,t)=>{ spFrom=f; spTo=t; renderDash("septik"); };
 window.spDSet=t=>{ spDTab=t; renderDash("septik"); };
 window.spDPay=d=>{ spPayShift0(d); renderDash("septik"); };
 function spPayShift0(d){ const [y,m]=spPayMonth.split("-").map(Number); const x=new Date(y,m-1+d,1); spPayMonth=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"); }
@@ -7708,7 +7710,8 @@ window.spDSearch=v=>{ spDQ=v; renderDash("septik"); setTimeout(()=>{const i=$("#
 function spDirDash(start){
   const tabs=[["stock","📦","ნაშთი","#d98a2b,#b0681a"],["disp","🚛","გაცემული","#3b82c4,#235a91"],["inst","🕳️","ჩაფლული","#17a2b8,#0f7a8c"],["pay","💰","ხელფასები","#c9a227,#9a7a14"]];
   let h=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">`+tabs.map(t=>`<button class="appTile" style="${spDTab===t[0]?"background:#e6efe9;border-radius:16px;box-shadow:inset 0 0 0 2px var(--seal)":""}" onclick="spDSet('${t[0]}')"><span class="ico" style="background:linear-gradient(145deg,${t[3].split(",")[0]},${t[3].split(",")[1]})">${t[1]}</span><span class="lb" style="color:var(--txt);text-shadow:none">${t[2]}</span></button>`).join("")+`</div>`;
-  const inP=d=>d&&new Date(d+"T00:00:00").getTime()>=start;
+  if(spDTab==="stock"||spDTab==="disp") h+=`<div class="dashCard" style="padding:10px 12px;margin-bottom:12px"><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1;min-width:130px"><div class="note" style="margin:0 0 3px">თარიღიდან</div><input type="date" value="${spFrom}" onchange="spDRange(this.value,spTo)"></div><div style="flex:1;min-width:130px"><div class="note" style="margin:0 0 3px">თარიღამდე</div><input type="date" value="${spTo}" onchange="spDRange(spFrom,this.value)"></div><button class="btn ghost sm" onclick="spDRange('','')" ${spFrom||spTo?"":"disabled"}>მთელი პერიოდი</button></div><p class="note" style="margin:6px 0 0">${spFrom||spTo?"არჩეული პერიოდი: "+(spFrom?geoDate(spFrom):"…")+" — "+(spTo?geoDate(spTo):"…"):"ნაჩვენებია მთელი პერიოდი"}. ნაშთი ყოველთვის სრულია.</p></div>`;
+  const inP=d=>d&&(!spFrom||d>=spFrom)&&(!spTo||d<=spTo);
   const rows=Object.keys(spEntries).map(id=>({id,...spEntries[id]})).filter(e=>inP(e.date));
   const tbl=(head,body)=>`<div class="tbl-wrap" style="border:none"><table><thead><tr>${head.map((x,i)=>`<th${i?' class="num"':""}>${x}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
   if(spDTab==="stock"){
@@ -7720,7 +7723,11 @@ function spDirDash(start){
       h+=ks.length?ks.map(n=>`<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(n)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${[[per[n].m,"დამზადებული","#e6f4ea","#2e9e5b","#14532d"],[per[n].o,"გაცემული","#e3eefb","#1a73e8","#0b3d91"],[per[n].d,"დეფექტური","#fde8e6","#d93025","#7f1d1d"],[(tot[n]||0),"ნაშთი (სულ)","#fff1e0","#e8710a","#7a3b00"]].map(c=>`<div style="background:${c[2]};border-left:5px solid ${c[3]};border-radius:10px;padding:8px 6px;min-width:0"><div style="font-family:var(--mono);font-weight:700;font-size:19px;color:${c[4]}">${fmt(c[0])}</div><div style="font-size:11px;color:${c[4]};line-height:1.2">${c[1]}</div></div>`).join("")}</div></div>`).join(""):'<div class="dashCard"><p class="note">ამ პერიოდში ჩანაწერი არ არის.</p></div>'; }
     const mids=Object.keys(spMats).sort((a,b)=>String(spMats[a].name).localeCompare(String(spMats[b].name),"ka"));
     const led=Object.values(spLedger).filter(l=>inP(l.date));
-    h+=`<div class="dashCard"><h3>მასალა — ფხვნილი / გრანულა</h3>${tbl(["მასალა","შემოვიდა (პერიოდი)","დაიხარჯა (პერიოდი)","ნაშთი"],mids.length?mids.map(k=>{const u=esc(spMats[k].unit||""),inn=led.filter(l=>l.materialId===k&&l.type==="in").reduce((a,l)=>a+num(l.qty),0),out=led.filter(l=>l.materialId===k&&l.type!=="in").reduce((a,l)=>a+num(l.qty),0),b=spMatBal(k);return `<tr><td><b>${esc(spMats[k].name)}</b></td><td class="num mono">${fmt(inn)} ${u}</td><td class="num mono">${fmt(out)} ${u}</td><td class="num mono" style="font-weight:700;${b<0?"color:#b3261e":""}">${fmt(b)} ${u}</td></tr>`}).join(""):'<tr><td colspan="4" class="empty">მასალა არ არის დამატებული</td></tr>')}</div>`;
+    { const led=Object.values(spLedger).filter(l=>inP(l.date));
+      const mids=Object.keys(spMats).sort((a,b)=>String(spMats[a].name).localeCompare(String(spMats[b].name),"ka"));
+      h+=mids.length?mids.map(k=>{ const u=esc(spMats[k].unit||""), inn=led.filter(l=>l.materialId===k&&l.type==="in").reduce((a,l)=>a+num(l.qty),0), out=led.filter(l=>l.materialId===k&&l.type!=="in").reduce((a,l)=>a+num(l.qty),0), b=spMatBal(k);
+        const blk=[[inn,"შემოვიდა","#e6f4ea","#2e9e5b","#14532d"],[out,"დაიხარჯა","#e3eefb","#1a73e8","#0b3d91"],[b,"ნაშთი (სულ)","#fff1e0","#e8710a","#7a3b00"]];
+        return `<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(spMats[k].name)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${blk.map(c=>`<div style="background:${c[2]};border-left:5px solid ${c[3]};border-radius:10px;padding:8px 6px;min-width:0"><div style="font-family:var(--mono);font-weight:700;font-size:19px;color:${c[4]}">${fmt(c[0])} <span style="font-size:12px">${u}</span></div><div style="font-size:11px;color:${c[4]};line-height:1.2">${c[1]}</div></div>`).join("")}</div></div>`}).join(""):'<div class="dashCard"><p class="note">მასალა არ არის დამატებული.</p></div>'; }
     h+=dashBars("დამზადებული პერიოდში",(()=>{const o={};rows.filter(e=>e.type==="production").forEach(e=>{const n=spPName(e);o[n]=(o[n]||0)+num(e.qty)});return o})(),"ც");
   }
   else if(spDTab==="disp"){
