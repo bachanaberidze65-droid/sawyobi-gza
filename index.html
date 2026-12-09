@@ -121,6 +121,19 @@ nav button.on{color:#fff;border-left-color:var(--seal);background:rgba(0,0,0,.22
 #app.roDir #betonSubNav [data-bt="hand"],
 #app.roDir #betonSubNav [data-bt="docs"]{display:none !important}
 #app.roDir .ro-hide{display:none !important}
+.dFlt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:var(--sh-1)}
+.dFlt .dfPills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.dFlt .dfPill{border:1px solid var(--line);background:#f4f6f5;color:#33413d;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.dFlt .dfPill.on{background:#0b4f45;border-color:#0b4f45;color:#fff}
+.dFlt .dfRow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.dFlt .dfBox{position:relative;background:#f4f6f5;border-radius:12px;padding:6px 10px 4px;min-width:0}
+.dFlt .dfBox span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.3px;color:#6b7a75;text-transform:uppercase}
+.dFlt .dfBox input{border:none;background:transparent;padding:2px 0;font:inherit;font-size:14.5px;font-weight:600;color:#0b4f45;width:100%;min-width:0;outline:none;box-shadow:none}
+.dFlt .dfDash{color:#9aa6a1;font-weight:700}
+.dBlk{border-radius:14px;padding:11px 12px;min-width:0}
+.dBlk b{display:block;font-family:var(--mono);font-size:20px;line-height:1.1}
+.dBlk b i{font-style:normal;font-size:12px;font-weight:600;margin-left:3px;opacity:.8}
+.dBlk em{display:block;font-style:normal;font-size:11.5px;font-weight:600;margin-top:4px;opacity:.85}
 .dashRooms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
 .dRoom{display:flex;flex-direction:column;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;min-width:0;font:inherit}
 .dRoom.on{border-color:var(--seal,#186090);box-shadow:0 0 0 2px var(--seal,#186090)}
@@ -7710,7 +7723,12 @@ window.spDSearch=v=>{ spDQ=v; renderDash("septik"); setTimeout(()=>{const i=$("#
 function spDirDash(start){
   const tabs=[["stock","📦","ნაშთი","#d98a2b,#b0681a"],["disp","🚛","გაცემული","#3b82c4,#235a91"],["inst","🕳️","ჩაფლული","#17a2b8,#0f7a8c"],["pay","💰","ხელფასები","#c9a227,#9a7a14"]];
   let h=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">`+tabs.map(t=>`<button class="appTile" style="${spDTab===t[0]?"background:#e6efe9;border-radius:16px;box-shadow:inset 0 0 0 2px var(--seal)":""}" onclick="spDSet('${t[0]}')"><span class="ico" style="background:linear-gradient(145deg,${t[3].split(",")[0]},${t[3].split(",")[1]})">${t[1]}</span><span class="lb" style="color:var(--txt);text-shadow:none">${t[2]}</span></button>`).join("")+`</div>`;
-  if(spDTab==="stock"||spDTab==="disp") h+=`<div class="dashCard" style="padding:10px 12px;margin-bottom:12px"><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1;min-width:130px"><div class="note" style="margin:0 0 3px">თარიღიდან</div><input type="date" value="${spFrom}" onchange="spDRange(this.value,spTo)"></div><div style="flex:1;min-width:130px"><div class="note" style="margin:0 0 3px">თარიღამდე</div><input type="date" value="${spTo}" onchange="spDRange(spFrom,this.value)"></div><button class="btn ghost sm" onclick="spDRange('','')" ${spFrom||spTo?"":"disabled"}>მთელი პერიოდი</button></div><p class="note" style="margin:6px 0 0">${spFrom||spTo?"არჩეული პერიოდი: "+(spFrom?geoDate(spFrom):"…")+" — "+(spTo?geoDate(spTo):"…"):"ნაჩვენებია მთელი პერიოდი"}. ნაშთი ყოველთვის სრულია.</p></div>`;
+  const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const now0=new Date(), pre=(n)=>{const d=new Date(now0);d.setDate(d.getDate()-n);return iso(d)}, t0=iso(now0), m0=t0.slice(0,8)+"01";
+  const PR=[["მთელი","",""],["დღეს",t0,t0],["7 დღე",pre(6),t0],["30 დღე",pre(29),t0],["ეს თვე",m0,t0]];
+  if(spDTab==="stock"||spDTab==="disp") h+=`<div class="dFlt"><div class="dfPills">${PR.map(x=>`<button type="button" class="dfPill${spFrom===x[1]&&spTo===x[2]?" on":""}" onclick="spDRange('${x[1]}','${x[2]}')">${x[0]}</button>`).join("")}</div><div class="dfRow"><label class="dfBox"><span>დან</span><input type="date" value="${spFrom}" onchange="spDRange(this.value,spTo)"></label><span class="dfDash">→</span><label class="dfBox"><span>მდე</span><input type="date" value="${spTo}" onchange="spDRange(spFrom,this.value)"></label></div><p class="note" style="margin:8px 2px 0;font-size:12px">${spFrom||spTo?"პერიოდი: "+(spFrom?geoDate(spFrom):"…")+" — "+(spTo?geoDate(spTo):"…"):"მთელი პერიოდი"} · ნაშთი ყოველთვის სრულია</p></div>`;
+  const blk=(v,l,c,u)=>`<div class="dBlk" style="background:${c[0]};color:${c[1]}"><b>${fmt(v)}${u?`<i>${u}</i>`:""}</b><em>${l}</em></div>`;
+  const PAL={prod:["#e1efe9","#17614f"],out:["#e4ecf5","#25507a"],def:["#f6e4e2","#9b3a31"],bal:["#f5ead6","#855d12"]};
   const inP=d=>d&&(!spFrom||d>=spFrom)&&(!spTo||d<=spTo);
   const rows=Object.keys(spEntries).map(id=>({id,...spEntries[id]})).filter(e=>inP(e.date));
   const tbl=(head,body)=>`<div class="tbl-wrap" style="border:none"><table><thead><tr>${head.map((x,i)=>`<th${i?' class="num"':""}>${x}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
@@ -7720,14 +7738,13 @@ function spDirDash(start){
     { const per={}; rows.forEach(e=>{ const n=spPName(e); const r=per[n]||(per[n]={m:0,o:0,d:0}); const q=num(e.qty); if(e.type==="production") r.m+=q; else if(e.type==="dispatch") r.o+=q; else if(e.type==="return") r.o-=q; else if(e.type==="defect") r.d+=q; });
       const st0=spStock(), tot={}; Object.keys(st0).forEach(k=>{ tot[st0[k].name]=st0[k].made-st0[k].out; Object.keys(per).length; if(!per[st0[k].name]) per[st0[k].name]={m:0,o:0,d:0}; });
       const ks=Object.keys(per).sort((a,b)=>a.localeCompare(b,"ka",{numeric:true}));
-      h+=ks.length?ks.map(n=>`<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(n)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${[[per[n].m,"დამზადებული","#e6f4ea","#2e9e5b","#14532d"],[per[n].o,"გაცემული","#e3eefb","#1a73e8","#0b3d91"],[per[n].d,"დეფექტური","#fde8e6","#d93025","#7f1d1d"],[(tot[n]||0),"ნაშთი (სულ)","#fff1e0","#e8710a","#7a3b00"]].map(c=>`<div style="background:${c[2]};border-left:5px solid ${c[3]};border-radius:10px;padding:8px 6px;min-width:0"><div style="font-family:var(--mono);font-weight:700;font-size:19px;color:${c[4]}">${fmt(c[0])}</div><div style="font-size:11px;color:${c[4]};line-height:1.2">${c[1]}</div></div>`).join("")}</div></div>`).join(""):'<div class="dashCard"><p class="note">ამ პერიოდში ჩანაწერი არ არის.</p></div>'; }
+      h+=ks.length?ks.map(n=>`<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(n)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${blk(per[n].m,"დამზადებული",PAL.prod)}${blk(per[n].o,"გაცემული",PAL.out)}${blk(per[n].d,"დეფექტური",PAL.def)}${blk(tot[n]||0,"ნაშთი (სულ)",PAL.bal)}</div></div>`).join(""):'<div class="dashCard"><p class="note">ამ პერიოდში ჩანაწერი არ არის.</p></div>'; }
     const mids=Object.keys(spMats).sort((a,b)=>String(spMats[a].name).localeCompare(String(spMats[b].name),"ka"));
     const led=Object.values(spLedger).filter(l=>inP(l.date));
     { const led=Object.values(spLedger).filter(l=>inP(l.date));
       const mids=Object.keys(spMats).sort((a,b)=>String(spMats[a].name).localeCompare(String(spMats[b].name),"ka"));
       h+=mids.length?mids.map(k=>{ const u=esc(spMats[k].unit||""), inn=led.filter(l=>l.materialId===k&&l.type==="in").reduce((a,l)=>a+num(l.qty),0), out=led.filter(l=>l.materialId===k&&l.type!=="in").reduce((a,l)=>a+num(l.qty),0), b=spMatBal(k);
-        const blk=[[inn,"შემოვიდა","#e6f4ea","#2e9e5b","#14532d"],[out,"დაიხარჯა","#e3eefb","#1a73e8","#0b3d91"],[b,"ნაშთი (სულ)","#fff1e0","#e8710a","#7a3b00"]];
-        return `<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(spMats[k].name)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${blk.map(c=>`<div style="background:${c[2]};border-left:5px solid ${c[3]};border-radius:10px;padding:8px 6px;min-width:0"><div style="font-family:var(--mono);font-weight:700;font-size:19px;color:${c[4]}">${fmt(c[0])} <span style="font-size:12px">${u}</span></div><div style="font-size:11px;color:${c[4]};line-height:1.2">${c[1]}</div></div>`).join("")}</div></div>`}).join(""):'<div class="dashCard"><p class="note">მასალა არ არის დამატებული.</p></div>'; }
+        return `<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(spMats[k].name)}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${blk(inn,"შემოვიდა",PAL.prod,u)}${blk(out,"დაიხარჯა",PAL.out,u)}${blk(b,"ნაშთი (სულ)",PAL.bal,u)}</div></div>`}).join(""):'<div class="dashCard"><p class="note">მასალა არ არის დამატებული.</p></div>'; }
     h+=dashBars("დამზადებული პერიოდში",(()=>{const o={};rows.filter(e=>e.type==="production").forEach(e=>{const n=spPName(e);o[n]=(o[n]||0)+num(e.qty)});return o})(),"ც");
   }
   else if(spDTab==="disp"){
