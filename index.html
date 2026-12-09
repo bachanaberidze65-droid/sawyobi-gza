@@ -698,6 +698,7 @@ section:not(.menuMode) > .appGridL{display:none}
           <option value="all">მთელი პერიოდი</option>
         </select>
       </div>
+      <div id="dashChips" class="hidden" style="display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px"></div>
       <div id="dashBody"></div>
     </section>
 
@@ -2386,15 +2387,46 @@ function dashBars(title, obj, unit){
   h+=`</div>`;
   return h;
 }
+function dashChipsRender(g){
+  const box=$("#dashChips"); if(!box) return;
+  if(!me||me.role!=="director"){ box.classList.add("hidden"); box.style.display="none"; return; }
+  box.classList.remove("hidden"); box.style.display="flex";
+  const items=[["overview","📊 შეჯამება"]].concat(NAV_GROUPS.filter(x=>x.g!=="sys"&&groupVisibleViews(x.g).length).map(x=>[x.g,x.label]));
+  box.innerHTML=items.map(([k,l])=>`<button class="btn sm ${k===g?"":"ghost"}" style="white-space:nowrap;flex:none" data-dg="${k}">${esc(l)}</button>`).join("");
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ curGroup=b.dataset.dg; renderDash(b.dataset.dg); });
+}
+function dashOverview(start){
+  const m2=x=>(Math.round(x*100)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const card=(t,rows)=>`<div class="dashCard"><h3>${t}</h3><div class="dashStats">${rows.map(([n,l,c])=>`<div class="dashStat"><div class="n" style="${c||""}">${n}</div><div class="l">${l}</div></div>`).join("")}</div></div>`;
+  let h="";
+  try{
+    const bl=Object.values((beton&&beton.loads)||{}).filter(l=>(l.time||0)>=start&&!l.voided);
+    h+=card("ბეტონი",[[bl.length,"გაშვება"],[m2(bl.reduce((a,l)=>a+num(l.volume),0)),"მ³"],[bl.filter(l=>!l.exited).length,"გასაშვები"]]);
+  }catch(e){}
+  try{
+    const ids=Object.keys(sales||{}).filter(id=>{const x=sales[id];const t=x.at||(x.date?new Date(x.date+"T00:00:00").getTime():0);return t>=start;});
+    if(ids.length||Object.keys(sales||{}).length){
+      const per=actData(ids), paid=ids.reduce((a,id)=>a+paidOf(id),0);
+      h+=card("ბლოკი",[[ids.length,"გაყიდვა"],[m2(per.grand)+" ₾","თანხა"],[m2(per.grand-paid)+" ₾","ვალი",per.grand-paid>0.009?"color:#b3261e":""]]);
+    }
+  }catch(e){}
+  try{
+    const mv=Object.values(moves||{}).filter(x=>(x.at||0)>=start);
+    h+=card("საწყობი",[[mv.filter(x=>x.type==="in").length,"მიღება"],[mv.filter(x=>x.type==="out").length,"გაცემა"]]);
+  }catch(e){}
+  return h+'<p class="note">დეტალებისთვის აირჩიე ქარხანა ზემოთ.</p>';
+}
 function renderDash(g){
   dashGroup=g;
   const grp=NAV_GROUPS.find(x=>x.g===g);
-  $("#dashTitle").innerHTML=`<span style="display:inline-flex;width:26px;height:26px;vertical-align:middle;margin-right:8px">${NAV_ICONS[g]||""}</span>${grp?grp.label:""}`;
+  $("#dashTitle").innerHTML=`<span style="display:inline-flex;width:26px;height:26px;vertical-align:middle;margin-right:8px">${NAV_ICONS[g]||""}</span>${g==="overview"?"📊 შეჯამება":(grp?grp.label:"")}`;
   const p=$("#dashPeriod").value;
   const start=dashPeriodStart(p);
   const body=$("#dashBody");
+  dashChipsRender(g);
 
-  if(g==="beton"){
+  if(g==="overview"){ body.innerHTML=dashOverview(start); }
+  else if(g==="beton"){
     const rows=Object.values(beton.loads||{}).filter(l=>(l.time||0)>=start && !l.voided);
     const totVol=rows.reduce((a,l)=>a+num(l.volume),0);
     const cnt=rows.length;
