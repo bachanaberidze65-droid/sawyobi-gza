@@ -6914,7 +6914,7 @@ function spRenderSettings(){
     return `<div class="row" style="align-items:center;margin-bottom:8px"><div class="grow"><b>${esc(p.name)}</b>${p.active===false?' <span class="chip" style="background:#eee;color:#666">გამორთული</span>':""}</div>
       <select style="max-width:170px" onchange="spSetField('products','${k}','materialId',this.value)"><option value="">მასალა: არა</option>${Object.keys(spMats).map(m=>`<option value="${esc(m)}"${p.materialId===m?" selected":""}>${esc(spMats[m].name)}</option>`).join("")}</select>
       <input type="number" min="0" step="any" style="max-width:100px" title="მასალის ხარჯი 1 ცალზე" placeholder="ხარჯი/ცალი" value="${esc(p.materialPerUnit||"")}" onchange="spSetField('products','${k}','materialPerUnit',num(this.value))">
-      <button class="btn ghost sm" onclick="spSetField('products','${k}','active',${p.active===false?"true":"false"})">${p.active===false?"ჩართვა":"გამორთვა"}</button></div>`}).join("")||'<p class="note">პროდუქცია ჯერ არ არის.</p>';
+      <button class="btn ghost sm" onclick="spSetField('products','${k}','active',${p.active===false?"true":"false"})">${p.active===false?"ჩართვა":"გამორთვა"}</button> <button class="btn ghost sm" title="სახელის შესწორება" onclick="spProdRename('${k}')">✎</button>${me&&me.role==="admin"?` <button class="btn ghost sm" style="color:#b3261e" title="წაშლა" onclick="spProdDel('${k}')">✕</button>`:""}</div>`}).join("")||'<p class="note">პროდუქცია ჯერ არ არის.</p>';
   $("#spGroupRows").innerHTML=spGroupIds().map(k=>`<div class="row" style="align-items:center;margin-bottom:8px"><div class="grow">${esc(spGroups[k].name)}</div><button class="btn ghost sm" onclick="spRemove('groups','${k}')">✕</button></div>`).join("")||'<p class="note">ჯგუფი არ არის.</p>';
   $("#spRateRows").innerHTML=spProdIds(false).map(k=>`<div class="row" style="align-items:center;margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)"><div class="grow">${esc(spProducts[k].name)}</div><input type="number" min="0" step="0.01" style="max-width:110px;text-align:right" value="${esc(num(spProducts[k].rate))}" onchange="spSetField('products','${k}','rate',Math.max(0,num(this.value)))"><span class="note" style="margin:0">₾</span></div>`).join("")||'<p class="note">ჯერ დაამატე პროდუქცია.</p>';
   $("#spEmpRows").innerHTML=spEmpIds(false).map(k=>{const p=spEmps[k];
@@ -6945,6 +6945,19 @@ function spAddEmployee(){
 window.spSetField=async(node,id,f,v)=>{
   if(!spIsAdm()) return;
   try{ await db.ref("septik/"+node+"/"+id+"/"+f).set(v); }catch(e){ alert(_permMsg(e)); }
+};
+window.spProdRename=async id=>{
+  if(!spIsAdm()||!spProducts[id]) return;
+  const v=prompt("პროდუქციის სწორი სახელი:",spProducts[id].name); if(v===null) return;
+  const n=v.trim(); if(!n||n===spProducts[id].name) return;
+  if(Object.keys(spProducts).some(k=>k!==id&&String(spProducts[k].name).toLowerCase()===n.toLowerCase())){ alert("ასეთი სახელი უკვე არსებობს."); return; }
+  try{ await db.ref("septik/products/"+id+"/name").set(n); }catch(e){ alert(_permMsg(e)); }
+};
+window.spProdDel=async id=>{
+  if(!me||me.role!=="admin"||!spProducts[id]) return;
+  if(Object.values(spEntries).some(e=>e.productId===id)){ alert("ამ პროდუქციაზე უკვე არის ჩანაწერები — წაშლა არ შეიძლება. შეგიძლია გამორთო ან სახელი შეასწორო (✎)."); return; }
+  if(!confirm("წაიშალოს პროდუქცია: "+spProducts[id].name+"?")) return;
+  try{ await db.ref("septik/products/"+id).remove(); }catch(e){ alert(_permMsg(e)); }
 };
 window.spRemove=async(node,id)=>{
   if(!spIsAdm()||!confirm("წაიშალოს?")) return;
