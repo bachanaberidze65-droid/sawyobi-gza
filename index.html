@@ -1605,6 +1605,7 @@ section:not(.menuMode) > .appGridL{display:none}
         </div>
         <div style="margin-top:10px"><label class="f">შენიშვნა</label><input type="text" id="spDNote" placeholder="არასავალდებულო"></div>
         <div style="margin-top:10px"><label class="f">სეპტიკის ნომრები (მძიმით, არასავალდებულო)</label><input type="text" id="spDSerials" placeholder="მაგ. 1045, 1046 — შეგიძლია მერე დაამატო"></div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700;color:#7a3b00"><input type="checkbox" id="spDRet" style="width:20px;height:20px"> ↩ ეს არის დაბრუნება (შპს აბრუნებს სეპტიკს)</label>
         <div class="row" style="margin-top:14px"><button class="btn" type="button" id="spDSave">გაცემის შენახვა</button></div>
         <div id="spDMsg" class="msg hidden"></div>
       </div>
@@ -1625,7 +1626,7 @@ section:not(.menuMode) > .appGridL{display:none}
         <h3>ჟურნალი</h3>
         <div class="row" style="align-items:flex-end;margin-bottom:10px">
           <div style="max-width:170px"><label class="f">ტიპი</label>
-            <select id="spFType"><option value="all">ყველა</option><option value="production">წარმოება</option><option value="dispatch">გაცემა</option><option value="defect">დეფექტური</option></select></div>
+            <select id="spFType"><option value="all">ყველა</option><option value="production">წარმოება</option><option value="return">დაბრუნება</option><option value="dispatch">გაცემა</option><option value="defect">დეფექტური</option></select></div>
           <div class="grow"><label class="f">პროდუქცია</label><select id="spFProduct"></select></div>
           <div class="grow"><label class="f">ძებნა</label><input type="search" id="spFQ" placeholder="კლიენტი, მძღოლი, შენიშვნა…"></div>
         </div>
@@ -6720,7 +6721,8 @@ function spEmpIds(onlyActive){
 }
 function spGroupIds(){ return Object.keys(spGroups).sort((a,b)=>String(spGroups[a].name).localeCompare(String(spGroups[b].name),"ka")); }
 function spPName(e){ return (spProducts[e.productId]&&spProducts[e.productId].name)||e.productName||"—"; }
-const spTypeLabel={production:"წარმოება",dispatch:"გაცემა",defect:"დეფექტური"};
+const spTypeLabel={production:"წარმოება",dispatch:"გაცემა",defect:"დეფექტური",return:"დაბრუნება"};
+function spRetSerials(){ const o={}; Object.values(spEntries).forEach(e=>{ if(e.type==="return") spParseSerials(e.serials).forEach(x=>o[x]=1); }); return o; }
 
 function spStock(){
   const r={};
@@ -6730,6 +6732,7 @@ function spStock(){
     const id=e.productId||("n:"+(e.productName||"")); const row=g(id,spPName(e));
     if(e.type==="production") row.made+=num(e.qty);
     else if(e.type==="dispatch") row.out+=num(e.qty);
+    else if(e.type==="return") row.out-=num(e.qty);
     else if(e.type==="defect") row.def+=num(e.qty);
   });
   return r;
@@ -6805,12 +6808,12 @@ function spList(types){
   return Object.keys(spEntries).map(id=>({id,...spEntries[id]})).filter(e=>types.includes(e.type)).sort((a,b)=>(b.jts||b.at||0)-(a.jts||a.at||0));
 }
 function spCardHtml(e,withActions){
-  const C={production:{bg:"#e6f4ea",bd:"#2e9e5b",tx:"#14532d"},defect:{bg:"#fde8e6",bd:"#d93025",tx:"#7f1d1d"},dispatch:{bg:"#e3eefb",bd:"#1a73e8",tx:"#0b3d91"}}[e.type]||{bg:"#f1f0ec",bd:"#999",tx:"#333"};
+  const C={production:{bg:"#e6f4ea",bd:"#2e9e5b",tx:"#14532d"},defect:{bg:"#fde8e6",bd:"#d93025",tx:"#7f1d1d"},dispatch:{bg:"#e3eefb",bd:"#1a73e8",tx:"#0b3d91"},return:{bg:"#fff1e0",bd:"#e8710a",tx:"#7a3b00"}}[e.type]||{bg:"#f1f0ec",bd:"#999",tx:"#333"};
   const GP=[["#fff4cc","#b58105"],["#e9defa","#7c3aed"],["#d9f3f6","#0e7c86"],["#fde2ec","#c2185b"],["#e8f0d0","#5f7a12"]];
   const chip=(t,bg,bd,tx)=>`<span style="display:inline-block;padding:4px 11px;border-radius:14px;font-size:14px;font-weight:600;margin:3px 5px 3px 0;background:${bg};border:1.5px solid ${bd};color:${tx}">${t}</span>`;
   let mid="";
-  if(e.type==="dispatch"){
-    const sr=spSerialsOf(e.id), parts=[e.client,e.taker,e.car].filter(Boolean);
+  if(e.type==="dispatch"||e.type==="return"){
+    const sr=e.type==="return"?spParseSerials(e.serials):spSerialsOf(e.id), parts=[e.client,e.taker,e.car].filter(Boolean);
     mid=parts.map(x=>chip(esc(x),"#fff",C.bd,C.tx)).join("")+(sr.length?chip("№ "+sr.map(esc).join(", "),"#fff3b0","#b58105","#5c4300"):"");
   } else if(e.type==="defect"){
     mid=e.reason?`<div style="font-size:15px;font-weight:600;color:${C.tx}">${esc(e.reason)}</div>`:"";
@@ -6840,7 +6843,7 @@ function spRenderRecent(){
   const p=$("#spPRecent"), d=$("#spDRecent");
   const mk=rows=>rows.length?rows.map(e=>spCardHtml(e,true)).join(""):'<p class="note">ჩანაწერი ჯერ არ არის.</p>';
   if(p) p.innerHTML=mk(spList(["production","defect"]).slice(0,15));
-  if(d) d.innerHTML=mk(spList(["dispatch"]).slice(0,15));
+  if(d) d.innerHTML=mk(spList(["dispatch","return"]).slice(0,15));
 }
 function spRenderStock(){
   const el=$("#spStockRows"); if(!el) return;
@@ -6856,7 +6859,7 @@ function spRenderHist(){
     .filter(e=>ft==="all"||e.type===ft).filter(e=>!fp||e.productId===fp)
     .filter(e=>!q||[e.client,e.taker,e.car,e.note,e.reason,spPName(e)].join(" ").toLowerCase().includes(q));
   if(!all.length){ box.innerHTML='<p class="note">ჩანაწერი არ არის.</p>'; return; }
-  const sum=arr=>{const t={made:0,out:0,def:0};arr.forEach(e=>{if(e.type==="production")t.made+=num(e.qty);else if(e.type==="dispatch")t.out+=num(e.qty);else t.def+=num(e.qty)});return t};
+  const sum=arr=>{const t={made:0,out:0,def:0};arr.forEach(e=>{if(e.type==="production")t.made+=num(e.qty);else if(e.type==="dispatch")t.out+=num(e.qty);else if(e.type==="return")t.out-=num(e.qty);else t.def+=num(e.qty)});return t};
   const sl=t=>`დამზ. ${fmt(t.made)} · გაც. ${fmt(t.out)}${t.def?" · დეფ. "+fmt(t.def):""}`;
   const months={}; all.forEach(e=>{(months[e.date.slice(0,7)]=months[e.date.slice(0,7)]||[]).push(e)});
   let html="";
@@ -7030,18 +7033,20 @@ async function spSaveDisp(){
   if(!(qty>0)){ show(msg,"რაოდენობა უნდა იყოს დადებითი მთელი რიცხვი.","err"); return; }
   const cid=$("#spCliPick").value, did=$("#spDrvPick").value;
   if(!cid||!clients[cid]){ show(msg,"აირჩიე მიმღები სიიდან (ან დაამატე ახალი).","err"); return; }
-  const rec={type:"dispatch",date:date,productId:pid,productName:spProducts[pid].name,qty:qty,note:$("#spDNote").value.trim(),
+  const isRet=!!($("#spDRet")&&$("#spDRet").checked);
+  const rec={type:isRet?"return":"dispatch",date:date,productId:pid,productName:spProducts[pid].name,qty:qty,note:$("#spDNote").value.trim(),
     clientId:cid,client:cliName(clients[cid]),clientCode:cliParts(clients[cid]).code,by:me.uid,at:TS};
   if(did&&drivers[did]){ const p=drvParts(drivers[did]); rec.driverId=did; rec.taker=drvFull(drivers[did]); rec.car=p.plate; }
   const serials=spParseSerials($("#spDSerials").value);
+  if(isRet && serials.length) rec.serials=serials.join(", ");
   if(serials.length>qty){ show(msg,"ნომრები ("+serials.length+") მეტია რაოდენობაზე ("+qty+").","err"); return; }
-  const bad=spSerialConflict(serials); if(bad.length){ show(msg,"ეს ნომრები უკვე გამოყენებულია: "+bad.join(", "),"err"); return; }
+  const bad=isRet?[]:spSerialConflict(serials); if(bad.length){ show(msg,"ეს ნომრები უკვე გამოყენებულია: "+bad.join(", "),"err"); return; }
   const b=$("#spDSave"); b.disabled=true;
   try{
     const upd={}, ek=db.ref("septik/entries").push().key; upd["septik/entries/"+ek]=rec;
-    serials.forEach(s=>{ const uk=db.ref("septik/units").push().key; upd["septik/units/"+uk]={serial:s,productId:pid,status:"dispatched",clientId:cid,client:rec.client,dispatchEntryId:ek,dispatchedAt:TS,by:me.uid}; });
+    if(!isRet) serials.forEach(s=>{ const uk=db.ref("septik/units").push().key; upd["septik/units/"+uk]={serial:s,productId:pid,status:"dispatched",clientId:cid,client:rec.client,dispatchEntryId:ek,dispatchedAt:TS,by:me.uid}; });
     await db.ref().update(upd);
-    show(msg,"გაცემა შენახულია: "+rec.productName+" × "+qty,"ok");
+    show(msg,(isRet?"დაბრუნება შენახულია: ":"გაცემა შენახულია: ")+rec.productName+" × "+qty,"ok"); if($("#spDRet")) $("#spDRet").checked=false;
     $("#spDQty").value="1"; $("#spDNote").value=""; $("#spDSerials").value="";
   }catch(e){ show(msg,_permMsg(e),"err"); }
   finally{ b.disabled=false; }
@@ -7352,8 +7357,8 @@ function spFillOrd(){
 }
 /* ---- გეგმა / განაწილება / განრიგი ---- */
 function spWeekProd(ws){ const end=spWeekEnd(ws); return Object.values(spEntries).filter(e=>e.type==="production"&&e.date>=ws&&e.date<end).reduce((a,e)=>a+num(e.qty),0); }
-function spStockBefore(ds){ let t=0; Object.values(spEntries).forEach(e=>{ if(e.date&&e.date<ds){ if(e.type==="production") t+=num(e.qty); else if(e.type==="dispatch") t-=num(e.qty); } }); return Math.max(0,t); }
-function spCliDispWeek(cid,ws){ const end=spWeekEnd(ws); return Object.values(spEntries).filter(e=>e.type==="dispatch"&&e.date>=ws&&e.date<end&&spEntryClient(e)===cid).reduce((a,e)=>a+num(e.qty),0); }
+function spStockBefore(ds){ let t=0; Object.values(spEntries).forEach(e=>{ if(e.date&&e.date<ds){ if(e.type==="production") t+=num(e.qty); else if(e.type==="dispatch") t-=num(e.qty); else if(e.type==="return") t+=num(e.qty); } }); return Math.max(0,t); }
+function spCliDispWeek(cid,ws){ const end=spWeekEnd(ws); return Object.values(spEntries).filter(e=>(e.type==="dispatch"||e.type==="return")&&e.date>=ws&&e.date<end&&spEntryClient(e)===cid).reduce((a,e)=>a+(e.type==="return"?-1:1)*num(e.qty),0); }
 function spSchedDone(s){ return Object.values(spEntries).filter(e=>e.type==="dispatch"&&e.date===s.date&&spEntryClient(e)===s.clientId).reduce((a,e)=>a+num(e.qty),0)>=num(s.qty); }
 function spRenderPlan(){
   const pg=$("#spPlanProg"); if(!pg||!me||!SP_ROLES_PLAN.includes(me.role)) return;
@@ -7709,7 +7714,7 @@ function spDirDash(start){
   if(spDTab==="stock"){
     const sum=t=>rows.filter(e=>e.type===t).reduce((a,e)=>a+num(e.qty),0);
     const st=spStock(), ids=Object.keys(st);
-    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(sum("production"))}</div><div class="l">დამზადებული</div></div><div class="dashStat"><div class="n">${fmt(sum("dispatch"))}</div><div class="l">გაცემული</div></div><div class="dashStat"><div class="n">${fmt(sum("defect"))}</div><div class="l">დეფექტური</div></div></div>`;
+    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(sum("production"))}</div><div class="l">დამზადებული</div></div><div class="dashStat"><div class="n">${fmt(sum("dispatch")-sum("return"))}</div><div class="l">გაცემული (დაბრუნების გარეშე)</div></div><div class="dashStat"><div class="n">${fmt(sum("defect"))}</div><div class="l">დეფექტური</div></div></div>`;
     h+=`<div class="dashCard"><h3>სეპტიკის ნაშთი საწყობში (სულ)</h3>${tbl(["პროდუქცია","დამზადებული","გაცემული","ნაშთი"],ids.length?ids.map(k=>{const r=st[k],b=r.made-r.out;return `<tr><td>${esc(r.name)}</td><td class="num mono">${fmt(r.made)}</td><td class="num mono">${fmt(r.out)}</td><td class="num mono" style="font-weight:700;${b<0?"color:#b3261e":""}">${fmt(b)}</td></tr>`}).join(""):'<tr><td colspan="4" class="empty">მონაცემი არ არის</td></tr>')}</div>`;
     const mids=Object.keys(spMats).sort((a,b)=>String(spMats[a].name).localeCompare(String(spMats[b].name),"ka"));
     const led=Object.values(spLedger).filter(l=>inP(l.date));
@@ -7717,14 +7722,14 @@ function spDirDash(start){
     h+=dashBars("დამზადებული პერიოდში",(()=>{const o={};rows.filter(e=>e.type==="production").forEach(e=>{const n=spPName(e);o[n]=(o[n]||0)+num(e.qty)});return o})(),"ც");
   }
   else if(spDTab==="disp"){
-    const ds=rows.filter(e=>e.type==="dispatch").sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
-    const byC={}; ds.forEach(e=>{const c=e.client||"—";byC[c]=(byC[c]||0)+num(e.qty)});
-    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(ds.reduce((a,e)=>a+num(e.qty),0))}</div><div class="l">გაცემული ცალი</div></div><div class="dashStat"><div class="n">${Object.keys(byC).length}</div><div class="l">მიმღები</div></div></div>`;
+    const ds=rows.filter(e=>e.type==="dispatch"||e.type==="return").sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
+    const byC={}, sg=e=>e.type==="return"?-1:1; ds.forEach(e=>{const c=e.client||"—";byC[c]=(byC[c]||0)+sg(e)*num(e.qty)});
+    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(ds.reduce((a,e)=>a+sg(e)*num(e.qty),0))}</div><div class="l">გაცემული ცალი (დაბრუნების გარეშე)</div></div><div class="dashStat"><div class="n">${Object.keys(byC).length}</div><div class="l">მიმღები</div></div></div>`;
     h+=dashBars("ვის რამდენი მივეცით",byC,"ც");
-    h+=`<div class="dashCard"><h3>გაცემის სია</h3>${ds.length?tbl(["თარიღი","ვის / პროდუქცია","ცალი"],ds.map(e=>{const sr=spSerialsOf(e.id);return `<tr><td>${geoDate(e.date)}</td><td style="text-align:left">${esc(e.client||"—")}<br><span class="note" style="margin:0">${esc(spPName(e))}${e.taker?" · "+esc(e.taker):""}${sr.length?" · №"+sr.map(esc).join(", "):""}</span></td><td class="num mono">${fmt(num(e.qty))}</td></tr>`}).join("")):'<p class="note">ამ პერიოდში გაცემა არ არის.</p>'}</div>`;
+    h+=`<div class="dashCard"><h3>გაცემის სია</h3>${ds.length?tbl(["თარიღი","ვის / პროდუქცია","ცალი"],ds.map(e=>{const rt=e.type==="return", sr=rt?spParseSerials(e.serials):spSerialsOf(e.id);return `<tr style="${rt?"background:#fff1e0":""}"><td>${geoDate(e.date)}</td><td style="text-align:left">${rt?"↩ <b>დაბრუნება:</b> ":""}${esc(e.client||"—")}<br><span class="note" style="margin:0">${esc(spPName(e))}${e.taker?" · "+esc(e.taker):""}${sr.length?" · №"+sr.map(esc).join(", "):""}</span></td><td class="num mono">${rt?"−":""}${fmt(num(e.qty))}</td></tr>`}).join("")):'<p class="note">ამ პერიოდში გაცემა არ არის.</p>'}</div>`;
   }
   else if(spDTab==="inst"){
-    const us=spUnitList(), ins=us.filter(u=>u.status==="installed").length;
+    const rs=spRetSerials(), us=spUnitList().filter(u=>!rs[String(u.serial)]), ins=us.filter(u=>u.status==="installed").length;
     h+=`<div class="dashStats"><div class="dashStat"><div class="n">${us.length}</div><div class="l">ნომრით გაცემული</div></div><div class="dashStat"><div class="n">${ins}</div><div class="l">ჩაფლული</div></div><div class="dashStat"><div class="n">${us.length-ins}</div><div class="l">ჩასაფლავი</div></div></div>`;
     h+=`<input id="spDQ" type="text" placeholder="🔎 კომპანია ან ნომერი" value="${esc(spDQ)}" oninput="spDSearch(this.value)" style="margin-bottom:10px">`;
     const g={}; us.forEach(u=>{const k=u.clientId||("n:"+(u.client||""));(g[k]=g[k]||{name:u.client||"—",u:[]}).u.push(u)});
