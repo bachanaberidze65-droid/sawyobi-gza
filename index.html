@@ -8729,8 +8729,8 @@ $("#boSecTabSp")&&($("#boSecTabSp").onclick=()=>{ ["#boSecTabTodo","#boSecTabHis
 let spSecOn=false, spSecEntries={}, spSecErr="";
 function spSecStart(){
   if(spSecOn) return; spSecOn=true;
-  db.ref("septik/entries").orderByKey().limitToLast(120).on("value",sn=>{ spSecEntries=sn.val()||{}; renderSpSec(); },e=>{ spSecErr="entries: "+((e&&e.code)||"error"); renderSpSec(); });
-  db.ref("septik/exits").orderByKey().limitToLast(300).on("value",sn=>{ spExits=sn.val()||{}; renderSpSec(); },e=>{ spSecErr="exits: "+((e&&e.code)||"error"); renderSpSec(); });
+  db.ref("septik/entries").orderByChild("date").startAt(SP_EXIT_FROM).on("value",sn=>{ spSecEntries=sn.val()||{}; renderSpSec(); },e=>{ spSecErr="entries: "+((e&&e.code)||"error"); renderSpSec(); });
+  db.ref("septik/exits").on("value",sn=>{ spExits=sn.val()||{}; renderSpSec(); },e=>{ spSecErr="exits: "+((e&&e.code)||"error"); renderSpSec(); });
 }
 function renderSpSec(){
   const box=$("#boSecSpList"); if(!box||$("#boSecSp").classList.contains("hidden")) return;
