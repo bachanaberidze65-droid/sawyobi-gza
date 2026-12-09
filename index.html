@@ -7714,7 +7714,9 @@ function spDirDash(start){
   if(spDTab==="stock"){
     const sum=t=>rows.filter(e=>e.type===t).reduce((a,e)=>a+num(e.qty),0);
     const st=spStock(), ids=Object.keys(st);
-    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(sum("production"))}</div><div class="l">დამზადებული</div></div><div class="dashStat"><div class="n">${fmt(sum("dispatch")-sum("return"))}</div><div class="l">გაცემული (დაბრუნების გარეშე)</div></div><div class="dashStat"><div class="n">${fmt(sum("defect"))}</div><div class="l">დეფექტური</div></div></div>`;
+    { const per={}; rows.forEach(e=>{ const n=spPName(e); const r=per[n]||(per[n]={m:0,o:0,d:0}); const q=num(e.qty); if(e.type==="production") r.m+=q; else if(e.type==="dispatch") r.o+=q; else if(e.type==="return") r.o-=q; else if(e.type==="defect") r.d+=q; });
+      const ks=Object.keys(per).sort((a,b)=>a.localeCompare(b,"ka",{numeric:true}));
+      h+=ks.length?ks.map(n=>`<div class="dashCard" style="margin-bottom:10px"><h3 style="margin:0 0 8px">${esc(n)}</h3><div class="dashStats"><div class="dashStat"><div class="n">${fmt(per[n].m)}</div><div class="l">დამზადებული</div></div><div class="dashStat"><div class="n">${fmt(per[n].o)}</div><div class="l">გაცემული</div></div><div class="dashStat"><div class="n">${fmt(per[n].d)}</div><div class="l">დეფექტური</div></div></div></div>`).join(""):'<div class="dashCard"><p class="note">ამ პერიოდში ჩანაწერი არ არის.</p></div>'; }
     h+=`<div class="dashCard"><h3>სეპტიკის ნაშთი საწყობში (სულ)</h3>${tbl(["პროდუქცია","დამზადებული","გაცემული","ნაშთი"],ids.length?ids.map(k=>{const r=st[k],b=r.made-r.out;return `<tr><td>${esc(r.name)}</td><td class="num mono">${fmt(r.made)}</td><td class="num mono">${fmt(r.out)}</td><td class="num mono" style="font-weight:700;${b<0?"color:#b3261e":""}">${fmt(b)}</td></tr>`}).join(""):'<tr><td colspan="4" class="empty">მონაცემი არ არის</td></tr>')}</div>`;
     const mids=Object.keys(spMats).sort((a,b)=>String(spMats[a].name).localeCompare(String(spMats[b].name),"ka"));
     const led=Object.values(spLedger).filter(l=>inP(l.date));
@@ -7724,8 +7726,9 @@ function spDirDash(start){
   else if(spDTab==="disp"){
     const ds=rows.filter(e=>e.type==="dispatch"||e.type==="return").sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
     const byC={}, sg=e=>e.type==="return"?-1:1; ds.forEach(e=>{const c=e.client||"—";byC[c]=(byC[c]||0)+sg(e)*num(e.qty)});
-    h+=`<div class="dashStats"><div class="dashStat"><div class="n">${fmt(ds.reduce((a,e)=>a+sg(e)*num(e.qty),0))}</div><div class="l">გაცემული ცალი (დაბრუნების გარეშე)</div></div><div class="dashStat"><div class="n">${Object.keys(byC).length}</div><div class="l">მიმღები</div></div></div>`;
-    h+=dashBars("ვის რამდენი მივეცით",byC,"ც");
+    { const per={}; ds.forEach(e=>{const n=spPName(e); per[n]=(per[n]||0)+sg(e)*num(e.qty);});
+      h+=`<div class="dashStats">`+Object.keys(per).sort((a,b)=>a.localeCompare(b,"ka",{numeric:true})).map(n=>`<div class="dashStat"><div class="n">${fmt(per[n])}</div><div class="l">${esc(n)} — გაცემული</div></div>`).join("")+`</div>`; }
+    h+=dashBars("ვის რამდენი მივეცით (ყველა პროდუქცია)",byC,"ც");
   }
   else if(spDTab==="inst"){
     const rs=spRetSerials(), us=spUnitList().filter(u=>!rs[String(u.serial)]), ins=us.filter(u=>u.status==="installed").length;
