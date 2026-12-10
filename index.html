@@ -593,6 +593,19 @@ section:not(.menuMode) > .appGridL{display:none}
   </div>
 </div>
 
+<div id="ppeSigWrap" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(10,20,30,.72);align-items:center;justify-content:center;padding:12px">
+  <div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:600px;box-shadow:0 10px 40px rgba(0,0,0,.4)">
+    <div style="font-weight:700;font-size:17px;margin-bottom:4px" id="ppeSigT"></div>
+    <div class="note" id="ppeSigS" style="margin:0 0 10px"></div>
+    <canvas id="ppeCv" style="width:100%;height:230px;border:2px dashed #9aa6a1;border-radius:12px;background:#fcfcfa;touch-action:none;display:block"></canvas>
+    <div class="note" style="margin:6px 0 10px;text-align:center">მოაწერეთ ხელი თითით ან კალმით ზემოთ</div>
+    <div class="row" style="gap:8px;margin:0">
+      <button class="btn ghost" type="button" id="ppeSigClr">გასუფთავება</button>
+      <button class="btn ghost" type="button" id="ppeSigNo">გაუქმება</button>
+      <button class="btn" type="button" id="ppeSigOk" style="flex:1">✓ ვადასტურებ</button>
+    </div>
+  </div>
+</div>
 <div id="printSheets"></div>
 
 <div id="login">
@@ -630,6 +643,7 @@ section:not(.menuMode) > .appGridL{display:none}
   <nav id="navSrc" class="hidden">
     <button data-v="orders" data-g="warehouse" class="on" data-r="admin,tanaadmini,mushi,bugalteri,saawyobe,viewer">ადგილზე შეკვეთა</button>
     <button data-v="inbox" data-g="warehouse" data-r="admin,tanaadmini">შემოსული შეკვეთები</button>
+    <button data-v="ppe" data-g="warehouse" data-r="admin,tanaadmini,saawyobe,bugalteri,director">დაცვის საშუალებები (უწყისი)</button>
     <button data-v="yard" data-g="warehouse" data-r="admin,tanaadmini,mushi,bugalteri,saawyobe,viewer">დასაწყობება (რუკა)</button>
     <button data-v="balance" data-g="warehouse" data-r="director,admin,tanaadmini,saawyobe,bugalteri,viewer">ნაშთი და ფასი</button>
     <button data-v="subs" data-g="warehouse" data-r="admin,tanaadmini">ქვეკონტრაქტორები</button>
@@ -676,6 +690,36 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <!-- დასაწყობება — ტერიტორიის რუკა -->
+    <section id="v-ppe" class="hidden">
+      <h2 class="sec">🦺 დაცვის საშუალებების უწყისი</h2>
+      <p class="lead" id="ppeLead">ინდივიდუალური დაცვის საშუალებების გაცემა — თანამშრომელი ეკრანზე ხელს აწერს, ქაღალდი აღარ არის საჭირო.</p>
+      <div class="card" id="ppeForm">
+        <h3>ახალი გაცემა</h3>
+        <label class="f">თანამშრომელი (სახელი, გვარი)</label>
+        <input type="text" id="ppeName" list="ppeNames" autocomplete="off" placeholder="მაგ.: გიორგი ბერიძე" style="font-size:16px">
+        <datalist id="ppeNames"></datalist>
+        <label class="f">რა გაიცა <button class="btn ghost sm" type="button" id="ppeEdit" style="margin-left:6px;padding:2px 8px">✎</button></label>
+        <div class="yChips" id="ppeChips"></div>
+        <div class="row" style="gap:8px;margin:0 0 10px"><input type="text" id="ppeNew" placeholder="+ ახალი საშუალება (მაგ.: ჩაფხუტი)" style="flex:1;font-size:16px"><button class="btn ghost sm" type="button" id="ppeAddItem">დამატება</button></div>
+        <div class="grid2">
+          <div><label class="f">ზომა</label><input type="text" id="ppeSize" placeholder="მაგ.: 42" style="font-size:16px"></div>
+          <div><label class="f">თარიღი</label><input type="date" id="ppeDate" style="font-size:16px"></div>
+        </div>
+        <label class="f">შენიშვნა (არასავალდებულო)</label>
+        <input type="text" id="ppeNote" style="font-size:16px">
+        <div class="row" style="margin-top:14px"><button class="btn" type="button" id="ppeSign" style="flex:1;font-size:16px;padding:12px">✍ ხელმოწერა თანამშრომლისგან</button></div>
+        <div id="ppeMsg" class="note"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 8px">
+          <div style="flex:1;min-width:150px"><input type="text" id="ppeQ" placeholder="🔎 ძებნა: სახელი ან საშუალება"></div>
+          <div><input type="date" id="ppeFrom" title="თარიღიდან"></div>
+          <div><input type="date" id="ppeTo" title="თარიღამდე"></div>
+          <button class="btn sm" type="button" id="ppePrint">🖨 უწყისის ბეჭდვა</button>
+        </div>
+        <div id="ppeList"></div>
+      </div>
+    </section>
     <section id="v-yard" class="hidden">
       <h2 class="sec">🗺️ დასაწყობება — ტერიტორია</h2>
       <p class="lead" id="yardLead"></p>
@@ -2159,6 +2203,10 @@ function startApp(){
     db.ref("orders").on("value",s=>{orders=s.val()||{};renderOrders();renderOne();renderRep();ordAlertCheck()});
     db.ref("counts").on("value",s=>{counts=s.val()||{};renderCounts();renderCountOne();renderRep()});
     db.ref("yard/mapMeta").on("value",s=>yMapLoad(s.val()),e=>console.warn("yardmap:",e&&e.code));
+    if(["admin","tanaadmini","saawyobe","bugalteri","director"].includes(me.role)){
+      db.ref("ppe/log").on("value",s=>{ppeLog=s.val()||{};ppeRender()},e=>console.warn("ppe:",e&&e.code));
+      db.ref("ppe/catalog").on("value",s=>{ppeCat=s.val()||{};ppeRender()},e=>console.warn("ppecat:",e&&e.code));
+    }
     db.ref("yard/tasks").on("value",s=>{yard=s.val()||{};if(!$("#v-yard").classList.contains("hidden"))renderYard();yardAlertCheck();},e=>console.warn("yard:",e&&e.code));
     if(isAdm()) db.ref("subs").on("value",s=>{subs=s.val()||{};renderSubs();fillSubSelect();fillSsSub()});
     if(isAdm()) db.ref("available").on("value",s=>{avail=s.val()||{};renderAvail();renderAvRes()});
@@ -2235,7 +2283,7 @@ function buildGroupNav(){
 const isMob=()=>window.matchMedia("(max-width:640px)").matches;
 let menuOpen=false;
 const VIEW_ICONS={
-  orders:["🛒","#2e9e5b,#1f7a44"],yard:["🗺️","#c9a227,#9a7a14"],inbox:["📥","#e0584a,#b63a2e"],balance:["📊","#3b82c4,#235a91"],subs:["🤝","#8a63c9,#6444a3"],
+  orders:["🛒","#2e9e5b,#1f7a44"],ppe:["🦺","#e8710a,#b0560a"],yard:["🗺️","#c9a227,#9a7a14"],inbox:["📥","#e0584a,#b63a2e"],balance:["📊","#3b82c4,#235a91"],subs:["🤝","#8a63c9,#6444a3"],
   avail:["👁️","#17a2b8,#0f7a8c"],substock:["🏭","#d98a2b,#b0681a"],korder:["📝","#2e9e5b,#1f7a44"],kmine:["📋","#3b82c4,#235a91"],
   in:["📦","#d98a2b,#b0681a"],cnt:["🧮","#e0584a,#b63a2e"],price:["💲","#8a63c9,#6444a3"],rep:["📈","#17a2b8,#0f7a8c"],hist:["🕘","#6b7684,#454e5a"],
   sasct:["⚖️","#6b7684,#454e5a"],lab:["🧪","#8a63c9,#6444a3"],beton:["🚚","#d98a2b,#b0681a"],blk:["🧱","#c2603a,#98441f"],blkprod:["🏗️","#2e9e5b,#1f7a44"],
@@ -2332,6 +2380,7 @@ function go(v){
   if(v==="substock"){fillSsSub();if(ssSubId)renderSubStock();}
   if(v==="avail")renderAvail();
   if(v==="yard"){yardInit();renderYard();}
+  if(v==="ppe"){ppeInit();ppeRender();}
   if(v==="blkprod")renderBlkProd();
   if(v.indexOf("sp")===0&&typeof spRender==="function")spRender(v);
   window.scrollTo(0,0);
@@ -2734,6 +2783,109 @@ window.printOrder=id=>{
   setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove("printing"),400)},120);
 };
 
+
+
+/* ---------- დაცვის საშუალებების უწყისი (ელექტრონული ხელმოწერა) ---------- */
+let ppeLog={}, ppeCat={}, ppeSel=new Set(), ppeInited=false, ppeEditMode=false;
+const ppeCanWrite=()=>me&&(me.role==="admin"||me.role==="tanaadmini"||me.role==="saawyobe");
+function ppeInit(){
+  if(ppeInited) return; ppeInited=true;
+  const d=$("#ppeDate"); if(d&&!d.value) d.value=todayISO();
+  $("#ppeEdit").onclick=()=>{ ppeEditMode=!ppeEditMode; $("#ppeEdit").style.background=ppeEditMode?"#fde8e6":""; ppeRender(); };
+  $("#ppeAddItem").onclick=ppeAddItem;
+  $("#ppeNew").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); ppeAddItem(); } });
+  $("#ppeSign").onclick=ppeStartSign;
+  ["#ppeQ","#ppeFrom","#ppeTo"].forEach(x=>$(x).addEventListener("input",ppeRender));
+  $("#ppePrint").onclick=ppePrint;
+  ppeSigInit();
+}
+async function ppeAddItem(){
+  const inp=$("#ppeNew"), n=inp.value.trim(); if(!n||!ppeCanWrite()) return;
+  if(Object.values(ppeCat).some(c=>String(c.name).toLowerCase()===n.toLowerCase())){ ppeSel.add(Object.values(ppeCat).find(c=>String(c.name).toLowerCase()===n.toLowerCase()).name); inp.value=""; ppeRender(); return; }
+  try{ await db.ref("ppe/catalog").push({name:n}); ppeSel.add(n); inp.value=""; }catch(e){ alert(_permMsg(e)); }
+}
+function ppeRender(){
+  const sec=$("#v-ppe"); if(!sec||!me) return;
+  const w=ppeCanWrite();
+  $("#ppeForm").style.display=w?"":"none";
+  $("#ppeLead").textContent=w?"ინდივიდუალური დაცვის საშუალებების გაცემა — თანამშრომელი ეკრანზე ხელს აწერს, ქაღალდი აღარ არის საჭირო.":"გაცემული დაცვის საშუალებები და თანამშრომლების ხელმოწერები (მხოლოდ ნახვა).";
+  const cats=Object.keys(ppeCat).map(k=>({k,name:ppeCat[k].name})).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ka"));
+  $("#ppeChips").innerHTML=cats.length?cats.map(c=>`<button type="button" class="${ppeSel.has(c.name)?"on":""}" data-ppec="${c.k}">${esc(c.name)}${ppeEditMode?" ✕":""}</button>`).join(""):'<span class="note">ჯერ საშუალება არ არის — ქვემოთ ჩაწერე და დაამატე.</span>';
+  $("#ppeChips").querySelectorAll("button").forEach(b=>b.onclick=async()=>{
+    const c=ppeCat[b.dataset.ppec]; if(!c) return;
+    if(ppeEditMode){ if(confirm("წაიშალოს საშუალება სიიდან: "+c.name+"? (გაცემული ჩანაწერები არ შეიცვლება)")){ ppeSel.delete(c.name); try{ await db.ref("ppe/catalog/"+b.dataset.ppec).remove(); }catch(e){ alert(_permMsg(e)); } } return; }
+    if(ppeSel.has(c.name)) ppeSel.delete(c.name); else ppeSel.add(c.name); ppeRender();
+  });
+  const names=[...new Set(Object.values(ppeLog).map(r=>r.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ka"));
+  $("#ppeNames").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
+  const q=($("#ppeQ").value||"").trim().toLowerCase(), f=$("#ppeFrom").value, t=$("#ppeTo").value;
+  const rows=ppeFiltered();
+  $("#ppeList").innerHTML=rows.length?rows.map(r=>`<div class="card" style="margin:0 0 8px;padding:10px 12px"><div class="row" style="align-items:center;gap:10px;margin:0"><div class="grow" style="min-width:0"><b>${esc(r.name)}</b><div class="note" style="margin:2px 0 0">${(r.items||[]).map(esc).join(", ")||"—"}${r.size?" · ზომა: <b>"+esc(r.size)+"</b>":""}</div><div class="note" style="margin:2px 0 0;font-size:12px">${geoDate(r.date)} · გასცა: ${esc(r.byName||"")}${r.note?" · "+esc(r.note):""}</div></div><img src="${r.sig}" alt="ხელმოწერა" style="height:54px;max-width:46%;border:1px solid #e1e5e3;border-radius:8px;background:#fff">${me.role==="admin"?`<button class="btn ghost sm" style="color:#b3261e" onclick="ppeDel('${r.id}')">✕</button>`:""}</div></div>`).join(""):'<p class="note">ჩანაწერი ჯერ არ არის.</p>';
+}
+function ppeFiltered(){
+  const q=($("#ppeQ").value||"").trim().toLowerCase(), f=$("#ppeFrom").value, t=$("#ppeTo").value;
+  return Object.keys(ppeLog).map(id=>({id,...ppeLog[id]})).filter(r=>(!q||(r.name+" "+(r.items||[]).join(" ")).toLowerCase().includes(q))&&(!f||r.date>=f)&&(!t||r.date<=t)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||(num(b.at)-num(a.at)));
+}
+window.ppeDel=async id=>{ if(!me||me.role!=="admin") return; if(!confirm("წაიშალოს ეს ჩანაწერი?")) return; try{ await db.ref("ppe/log/"+id).remove(); }catch(e){ alert(_permMsg(e)); } };
+/* ხელმოწერის ბადე */
+let ppeDraft=null, ppeDraw={on:false,has:false,ctx:null,last:null};
+function ppeSigInit(){
+  const cv=$("#ppeCv");
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}; };
+  cv.addEventListener("pointerdown",e=>{ e.preventDefault(); cv.setPointerCapture&&cv.setPointerCapture(e.pointerId); ppeDraw.on=true; ppeDraw.last=pos(e); const c=ppeDraw.ctx,p=ppeDraw.last; c.beginPath(); c.arc(p.x,p.y,1.4,0,6.3); c.fill(); ppeDraw.has=true; });
+  cv.addEventListener("pointermove",e=>{ if(!ppeDraw.on) return; e.preventDefault(); const p=pos(e),c=ppeDraw.ctx; c.beginPath(); c.moveTo(ppeDraw.last.x,ppeDraw.last.y); c.lineTo(p.x,p.y); c.stroke(); ppeDraw.last=p; });
+  ["pointerup","pointercancel","pointerleave"].forEach(ev=>cv.addEventListener(ev,()=>{ ppeDraw.on=false; }));
+  $("#ppeSigClr").onclick=ppeCanvasReset;
+  $("#ppeSigNo").onclick=()=>{ $("#ppeSigWrap").style.display="none"; ppeDraft=null; };
+  $("#ppeSigOk").onclick=ppeSaveSign;
+}
+function ppeCanvasReset(){
+  const cv=$("#ppeCv"), r=cv.getBoundingClientRect(), k=2;
+  cv.width=Math.max(300,Math.round(r.width*k)); cv.height=Math.round(r.height*k);
+  const c=cv.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,cv.width,cv.height);
+  c.strokeStyle="#0a2a6b"; c.fillStyle="#0a2a6b"; c.lineWidth=3.4; c.lineCap="round"; c.lineJoin="round";
+  ppeDraw.ctx=c; ppeDraw.has=false; ppeDraw.on=false;
+}
+function ppeStartSign(){
+  const msg=$("#ppeMsg"); msg.style.color="#b3261e";
+  const name=$("#ppeName").value.trim(), items=[...ppeSel], date=$("#ppeDate").value;
+  if(!ppeCanWrite()){ msg.textContent="გაცემის უფლება არ გაქვს."; return; }
+  if(!name){ msg.textContent="ჩაწერე თანამშრომლის სახელი და გვარი."; return; }
+  if(!items.length){ msg.textContent="აირჩიე რა გაიცა."; return; }
+  if(!date){ msg.textContent="მიუთითე თარიღი."; return; }
+  msg.textContent="";
+  ppeDraft={name,items,size:$("#ppeSize").value.trim(),date,note:$("#ppeNote").value.trim()};
+  $("#ppeSigT").textContent=name;
+  $("#ppeSigS").textContent="ვადასტურებ მიღებას: "+items.join(", ")+(ppeDraft.size?" · ზომა "+ppeDraft.size:"")+" · "+geoDate(date);
+  $("#ppeSigWrap").style.display="flex"; ppeCanvasReset();
+}
+async function ppeSaveSign(){
+  if(!ppeDraft) return;
+  if(!ppeDraw.has){ alert("ჯერ ხელმოწერა დახაზეთ."); return; }
+  const src=$("#ppeCv"), out=document.createElement("canvas"); out.width=420; out.height=Math.round(420*src.height/src.width);
+  const c=out.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,out.width,out.height); c.drawImage(src,0,0,out.width,out.height);
+  const sig=out.toDataURL("image/png");
+  const rec={name:ppeDraft.name,items:ppeDraft.items,date:ppeDraft.date,sig,by:me.uid,byName:me.name||"",at:TS};
+  if(ppeDraft.size) rec.size=ppeDraft.size; if(ppeDraft.note) rec.note=ppeDraft.note;
+  const btn=$("#ppeSigOk"); btn.disabled=true;
+  try{
+    await db.ref("ppe/log").push(rec);
+    $("#ppeSigWrap").style.display="none"; ppeDraft=null;
+    ["#ppeName","#ppeSize","#ppeNote"].forEach(x=>$(x).value=""); ppeSel=new Set(); ppeRender();
+    const m=$("#ppeMsg"); m.style.color="#17614f"; m.textContent="✓ ჩაიწერა — ხელმოწერა შენახულია. შეგიძლია შემდეგი თანამშრომელი შეიყვანო.";
+  }catch(e){ alert(_permMsg(e)); }
+  btn.disabled=false;
+}
+function ppePrint(){
+  const rows=ppeFiltered().slice().reverse();
+  if(!rows.length){ alert("ბეჭდვისთვის ჩანაწერი არ არის."); return; }
+  const by=[...new Set(rows.map(r=>r.byName).filter(Boolean))].join(", ");
+  $("#printSheets").innerHTML=`<div class="sheet"><h2 style="text-align:center;margin:0 0 4px;font-size:14pt">ინდივიდუალური დაცვის საშუალებების გაცემის უწყისი</h2><p style="text-align:center;margin:0 0 8px">შ.პ.ს. „გზა“</p>
+  <table class="st-t"><thead><tr><th style="width:8mm">N</th><th>სახელი / გვარი</th><th>გაცემული საშუალება</th><th style="width:16mm">ზომა</th><th style="width:22mm">თარიღი</th><th style="width:38mm">ხელმოწერა</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(r.name)}</td><td style="text-align:left">${(r.items||[]).map(esc).join(", ")}</td><td>${esc(r.size||"")}</td><td>${geoDate(r.date)}</td><td><img src="${r.sig}" style="height:10mm;max-width:36mm"></td></tr>`).join("")}</tbody></table>
+  <p style="margin-top:14px">გამცემი პირი: <b>${esc(by)}</b></p><p>ხელმოწერა: ____________________ <span style="font-size:9pt;color:#555">(თანამშრომლების ხელმოწერები ელექტრონულად არის მიღებული)</span></p></div>`;
+  document.body.classList.add("printing");
+  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove("printing"),400)},150);
+}
 
 /* ---------- დასაწყობება — ტერიტორიის რუკა ---------- */
 let yard={}, yZoom=1, yAdd=false, yTmp=null, ySel=null, yFilter="act", yQuickSel="";
