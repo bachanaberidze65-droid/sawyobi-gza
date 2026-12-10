@@ -724,7 +724,7 @@ section:not(.menuMode) > .appGridL{display:none}
           <div style="flex:1;min-width:150px"><input type="text" id="ppeQ" placeholder="🔎 ძებნა: სახელი ან საშუალება"></div>
           <div><input type="date" id="ppeFrom" title="თარიღიდან"></div>
           <div><input type="date" id="ppeTo" title="თარიღამდე"></div>
-          <button class="btn sm" type="button" id="ppePrint">📄 PDF / ბეჭდვა</button>
+          <button class="btn sm" type="button" id="ppePdf">📄 PDF ფაილი</button> <button class="btn ghost sm" type="button" id="ppePrint">🖨 ბეჭდვა</button>
         </div>
         <div id="ppeList"></div>
       </div>
@@ -2812,6 +2812,7 @@ function ppeInit(){
   $("#ppeEmpDel").onclick=ppeEmpDel;
   ["#ppeQ","#ppeFrom","#ppeTo"].forEach(x=>$(x).addEventListener("input",ppeRender));
   $("#ppePrint").onclick=ppePrint;
+  $("#ppePdf").onclick=ppePdf;
   ppeSigInit();
 }
 async function ppeAddEmp(){
@@ -2925,6 +2926,80 @@ async function ppeSaveSign(){
   }catch(e){ alert(_permMsg(e)); }
   btn.disabled=false;
 }
+
+/* PDF ფაილის შექმნა (სკანირების მსგავსად: გვერდი სურათად, ორიგინალი ხელმოწერებით) */
+function ppeLoadImg(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; }); }
+function ppeB64Bytes(dataUrl){ const b=atob(dataUrl.split(",")[1]), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+function ppeBuildPdf(pages){ /* pages: [{jpg:Uint8Array,w,h}] */
+  const enc=new TextEncoder(), parts=[], offs=[]; let len=0;
+  const push=x=>{ const u=typeof x==="string"?enc.encode(x):x; parts.push(u); len+=u.length; };
+  const obj=(n,body)=>{ offs[n]=len; push(n+" 0 obj\n"); if(typeof body==="string") push(body); else body.forEach(push); push("\nendobj\n"); };
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const N=pages.length, kids=pages.map((_,i)=>(3+i*3)+" 0 R").join(" ");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Count "+N+" /Kids ["+kids+"] >>");
+  pages.forEach((pg,i)=>{
+    const pn=3+i*3, cn=pn+1, im=pn+2, cs="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+    obj(pn,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 "+im+" 0 R >> >> /Contents "+cn+" 0 R >>");
+    obj(cn,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");
+    obj(im,["<< /Type /XObject /Subtype /Image /Width "+pg.w+" /Height "+pg.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+pg.jpg.length+" >>\nstream\n",pg.jpg,"\nendstream"]);
+  });
+  const total=2+N*3, xo=len; let x="xref\n0 "+(total+1)+"\n0000000000 65535 f \n";
+  for(let n=1;n<=total;n++) x+=String(offs[n]).padStart(10,"0")+" 00000 n \n";
+  push(x+"trailer\n<< /Size "+(total+1)+" /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF");
+  const out=new Uint8Array(len); let o=0; parts.forEach(u=>{ out.set(u,o); o+=u.length; });
+  return new Blob([out],{type:"application/pdf"});
+}
+async function ppePdf(){
+  const rows=ppeFiltered().slice().reverse();
+  if(!rows.length){ alert("PDF-ისთვის ჩანაწერი არ არის."); return; }
+  const btn=$("#ppePdf"), old=btn.textContent; btn.disabled=true; btn.textContent="⏳ იქმნება...";
+  try{
+    try{ await document.fonts.ready; }catch(_){}
+    const imgs=await Promise.all(rows.map(r=>ppeLoadImg(r.sig)));
+    const W=1240,H=1754,M=60, fam=getComputedStyle(document.body).fontFamily||"sans-serif";
+    const cols=[["N",56],["სახელი / გვარი",280],["გაცემული საშუალება",360],["ზომა",80],["თარიღი",140],["ხელმოწერა",0]];
+    const used=cols.reduce((a,c)=>a+c[1],0); cols[5][1]=W-2*M-used;
+    const RH=74, HEAD=150, TOP=M+HEAD, perPage=Math.floor((H-TOP-M-110)/RH)-0;
+    const by=[...new Set(rows.map(r=>r.byName).filter(Boolean))].join(", ");
+    const f=$("#ppeFrom").value,t=$("#ppeTo").value;
+    const period=f||t?"პერიოდი: "+(f?geoDate(f):"…")+" — "+(t?geoDate(t):"…"):"გაცემები: "+geoDate(rows[0].date)+" — "+geoDate(rows[rows.length-1].date);
+    const pages=[], totalP=Math.ceil(rows.length/perPage);
+    const fit=(c,txt,max)=>{ let s=String(txt); while(c.measureText(s).width>max&&s.length>1) s=s.slice(0,-1); return s.length<String(txt).length?s.slice(0,-1)+"…":s; };
+    for(let pi=0;pi<totalP;pi++){
+      const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const c=cv.getContext("2d");
+      c.fillStyle="#fff"; c.fillRect(0,0,W,H); c.fillStyle="#000"; c.textBaseline="middle";
+      c.textAlign="center"; c.font="700 34px "+fam; c.fillText("ინდივიდუალური დაცვის საშუალებების გაცემის უწყისი",W/2,M+24);
+      c.font="500 28px "+fam; c.fillText("შ.პ.ს. „გზა“",W/2,M+68); c.font="400 22px "+fam; c.fillStyle="#333"; c.fillText(period,W/2,M+102);
+      c.fillStyle="#000"; c.lineWidth=2; c.strokeStyle="#000";
+      let x=M, y=TOP;
+      c.fillStyle="#eee"; c.fillRect(M,y,W-2*M,56); c.fillStyle="#000"; c.font="600 22px "+fam; c.textAlign="center";
+      cols.forEach(cl=>{ c.strokeRect(x,y,cl[1],56); c.fillText(cl[0],x+cl[1]/2,y+28); x+=cl[1]; });
+      y+=56;
+      const slice=rows.slice(pi*perPage,(pi+1)*perPage);
+      slice.forEach((r,k)=>{
+        const gi=pi*perPage+k; x=M; c.font="400 24px "+fam;
+        cols.forEach((cl,ci)=>{ c.strokeRect(x,y,cl[1],RH); x+=cl[1]; });
+        x=M; c.textAlign="center"; c.fillText(String(gi+1),x+cols[0][1]/2,y+RH/2); x+=cols[0][1];
+        c.textAlign="left"; c.font="600 24px "+fam; c.fillText(fit(c,r.name,cols[1][1]-20),x+10,y+RH/2); x+=cols[1][1];
+        c.font="400 21px "+fam; { const words=(r.items||[]).join(", ").split(" "), ln=[""]; words.forEach(w=>{ const t=ln[ln.length-1]?ln[ln.length-1]+" "+w:w; if(c.measureText(t).width>cols[2][1]-20&&ln[ln.length-1]) ln.push(w); else ln[ln.length-1]=t; }); const L=ln.slice(0,3); if(ln.length>3) L[2]=fit(c,L[2]+"…",cols[2][1]-20); const lh=25, y0=y+RH/2-(L.length-1)*lh/2; L.forEach((t,q)=>c.fillText(t,x+10,y0+q*lh)); } x+=cols[2][1];
+        c.textAlign="center"; c.font="400 24px "+fam; c.fillText(r.size||"",x+cols[3][1]/2,y+RH/2); x+=cols[3][1];
+        c.fillText(geoDate(r.date),x+cols[4][1]/2,y+RH/2); x+=cols[4][1];
+        const im=imgs[gi]; if(im){ const bw=cols[5][1]-16, bh=RH-12, sc=Math.min(bw/im.width,bh/im.height); const w=im.width*sc,h=im.height*sc; c.drawImage(im,x+(cols[5][1]-w)/2,y+(RH-h)/2,w,h); }
+        y+=RH;
+      });
+      c.textAlign="left"; c.fillStyle="#000"; c.font="400 24px "+fam;
+      if(pi===totalP-1){ c.fillText("გამცემი პირი: "+by,M,H-M-60); c.fillText("ხელმოწერა: ____________________",M,H-M-20); }
+      c.textAlign="right"; c.font="400 20px "+fam; c.fillStyle="#555"; c.fillText("გვ. "+(pi+1)+" / "+totalP+"  ·  ელექტრონულად ხელმოწერილი უწყისი",W-M,H-M-20);
+      const du=cv.toDataURL("image/jpeg",0.88); pages.push({jpg:ppeB64Bytes(du),w:W,h:H});
+    }
+    const blob=ppeBuildPdf(pages), name="დაცვის-საშუალებების-უწყისი_"+rows[0].date+"_"+rows[rows.length-1].date+".pdf";
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
+  }catch(e){ console.warn("pdf:",e); alert("PDF-ის შექმნა ვერ მოხერხდა: "+(e&&e.message||e)); }
+  btn.disabled=false; btn.textContent=old;
+}
+
 function ppePrint(){
   const rows=ppeFiltered().slice().reverse();
   if(!rows.length){ alert("ბეჭდვისთვის ჩანაწერი არ არის."); return; }
