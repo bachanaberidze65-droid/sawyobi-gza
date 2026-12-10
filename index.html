@@ -2812,7 +2812,7 @@ function ppeInit(){
   $("#ppeEmpDel").onclick=ppeEmpDel;
   ["#ppeQ","#ppeFrom","#ppeTo"].forEach(x=>$(x).addEventListener("input",ppeRender));
   $("#ppePrint").onclick=ppePrint;
-  $("#ppePdf").onclick=ppePdf;
+  $("#ppePdf").onclick=ppeAskIssuer;
   ppeSigInit();
 }
 async function ppeAddEmp(){
@@ -2884,7 +2884,7 @@ function ppeSigInit(){
   cv.addEventListener("pointermove",e=>{ if(!ppeDraw.on) return; e.preventDefault(); const p=pos(e),c=ppeDraw.ctx; c.beginPath(); c.moveTo(ppeDraw.last.x,ppeDraw.last.y); c.lineTo(p.x,p.y); c.stroke(); ppeDraw.last=p; });
   ["pointerup","pointercancel","pointerleave"].forEach(ev=>cv.addEventListener(ev,()=>{ ppeDraw.on=false; }));
   $("#ppeSigClr").onclick=ppeCanvasReset;
-  $("#ppeSigNo").onclick=()=>{ $("#ppeSigWrap").style.display="none"; ppeDraft=null; };
+  $("#ppeSigNo").onclick=()=>{ $("#ppeSigWrap").style.display="none"; ppeDraft=null; ppeIssuerMode=false; };
   $("#ppeSigOk").onclick=ppeSaveSign;
 }
 function ppeCanvasReset(){
@@ -2907,7 +2907,22 @@ function ppeStartSign(){
   $("#ppeSigS").textContent="ვადასტურებ მიღებას: "+items.join(", ")+(ppeDraft.size?" · ზომა "+ppeDraft.size:"")+" · "+geoDate(date);
   $("#ppeSigWrap").style.display="flex"; ppeCanvasReset();
 }
+let ppeIssuerMode=false;
+function ppeAskIssuer(){
+  if(!ppeFiltered().length){ alert("PDF-ისთვის ჩანაწერი არ არის."); return; }
+  ppeIssuerMode=true; ppeDraft=null;
+  $("#ppeSigT").textContent="გამცემი პირი: "+(me.name||"");
+  $("#ppeSigS").textContent="უწყისის დამტკიცება — თქვენი ხელმოწერა გამოჩნდება PDF-ის ბოლო გვერდზე";
+  $("#ppeSigWrap").style.display="flex"; ppeCanvasReset();
+}
 async function ppeSaveSign(){
+  if(ppeIssuerMode){
+    if(!ppeDraw.has){ alert("ჯერ ხელმოწერა დახაზეთ."); return; }
+    const src=$("#ppeCv"), out=document.createElement("canvas"); out.width=420; out.height=Math.round(420*src.height/src.width);
+    const c=out.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,out.width,out.height); c.drawImage(src,0,0,out.width,out.height);
+    const sig=out.toDataURL("image/png"); ppeIssuerMode=false; $("#ppeSigWrap").style.display="none";
+    return ppePdf(sig);
+  }
   if(!ppeDraft) return;
   if(!ppeDraw.has){ alert("ჯერ ხელმოწერა დახაზეთ."); return; }
   const src=$("#ppeCv"), out=document.createElement("canvas"); out.width=420; out.height=Math.round(420*src.height/src.width);
@@ -2950,13 +2965,13 @@ function ppeBuildPdf(pages){ /* pages: [{jpg:Uint8Array,w,h}] */
   const out=new Uint8Array(len); let o=0; parts.forEach(u=>{ out.set(u,o); o+=u.length; });
   return new Blob([out],{type:"application/pdf"});
 }
-async function ppePdf(){
+async function ppePdf(issuerSig){
   const rows=ppeFiltered().slice().reverse();
   if(!rows.length){ alert("PDF-ისთვის ჩანაწერი არ არის."); return; }
   const btn=$("#ppePdf"), old=btn.textContent; btn.disabled=true; btn.textContent="⏳ იქმნება...";
   try{
     try{ await document.fonts.ready; }catch(_){}
-    const imgs=await Promise.all(rows.map(r=>ppeLoadImg(r.sig)));
+    const imgs=await Promise.all(rows.map(r=>ppeLoadImg(r.sig))), isImg=issuerSig?await ppeLoadImg(issuerSig):null;
     const W=1240,H=1754,M=60, fam=getComputedStyle(document.body).fontFamily||"sans-serif";
     const cols=[["N",56],["სახელი / გვარი",280],["გაცემული საშუალება",360],["ზომა",80],["თარიღი",140],["ხელმოწერა",0]];
     const used=cols.reduce((a,c)=>a+c[1],0); cols[5][1]=W-2*M-used;
@@ -2989,7 +3004,7 @@ async function ppePdf(){
         y+=RH;
       });
       c.textAlign="left"; c.fillStyle="#000"; c.font="400 24px "+fam;
-      if(pi===totalP-1){ c.fillText("გამცემი პირი: "+by,M,H-M-60); c.fillText("ხელმოწერა: ____________________",M,H-M-20); }
+      if(pi===totalP-1){ c.fillText("გამცემი პირი: "+(me.name||by),M,H-M-135); c.fillText("ხელმოწერა:",M,H-M-25); c.fillRect(M+150,H-M-12,300,2); if(isImg){ const bw=300,bh=90,sc=Math.min(bw/isImg.width,bh/isImg.height),w=isImg.width*sc,h=isImg.height*sc; c.drawImage(isImg,M+150+(bw-w)/2,H-M-12-h,w,h); } c.font="400 20px "+fam; c.fillStyle="#555"; c.fillText(geoDate(new Date().toISOString().slice(0,10)),M+480,H-M-25); c.fillStyle="#000"; }
       c.textAlign="right"; c.font="400 20px "+fam; c.fillStyle="#555"; c.fillText("გვ. "+(pi+1)+" / "+totalP+"  ·  ელექტრონულად ხელმოწერილი უწყისი",W-M,H-M-20);
       const du=cv.toDataURL("image/jpeg",0.88); pages.push({jpg:ppeB64Bytes(du),w:W,h:H});
     }
