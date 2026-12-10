@@ -121,6 +121,13 @@ nav button.on{color:#fff;border-left-color:var(--seal);background:rgba(0,0,0,.22
 #app.roDir #betonSubNav [data-bt="hand"],
 #app.roDir #betonSubNav [data-bt="docs"]{display:none !important}
 #app.roDir .ro-hide{display:none !important}
+.ppeT{width:100%;border-collapse:collapse;font-size:12.5px}
+.ppeT th{font-size:11px;color:#6b7a75;text-align:left;padding:4px 5px;border-bottom:2px solid var(--line);position:sticky;top:0;background:var(--card)}
+.ppeT td{padding:4px 5px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left}
+.ppeT td.n{color:#8a9691;width:22px}
+.ppeT td small{display:block;color:#6b7a75;font-size:11px;line-height:1.2}
+.ppeT img{height:26px;max-width:70px;display:block;background:#fff;border-radius:4px}
+.ppeT button.x{border:none;background:none;color:#b3261e;font-size:15px;cursor:pointer;padding:0 2px}
 .dTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
 @media(max-width:640px){.dTabs{gap:5px}.dTab .dtLb{font-size:10.5px}.dTab .dtIc{width:32px;height:32px;font-size:18px}}
 .dTab{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px 9px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh-1);cursor:pointer;font:inherit;min-width:0;transition:background .15s,transform .15s}
@@ -2850,12 +2857,17 @@ function ppeRender(){
     const ce=ppeEmps[ppeCur]; if(ppeCur&&!ce) ppeCur=null;
     $("#ppeCur").classList.toggle("hidden",!ce); if(ce) $("#ppeCurName").textContent="✓ "+ce.name; }
   const rows=ppeFiltered();
-  $("#ppeList").innerHTML=rows.length?rows.map(r=>`<div class="card" style="margin:0 0 8px;padding:10px 12px"><div class="row" style="align-items:center;gap:10px;margin:0"><div class="grow" style="min-width:0"><b>${esc(r.name)}</b><div class="note" style="margin:2px 0 0">${(r.items||[]).map(esc).join(", ")||"—"}${r.size?" · ზომა: <b>"+esc(r.size)+"</b>":""}</div><div class="note" style="margin:2px 0 0;font-size:12px">${geoDate(r.date)} · გასცა: ${esc(r.byName||"")}</div></div><img src="${r.sig}" alt="ხელმოწერა" style="height:54px;max-width:46%;border:1px solid #e1e5e3;border-radius:8px;background:#fff">${me.role==="admin"?`<button class="btn ghost sm" style="color:#b3261e" onclick="ppeDel('${r.id}')">✕</button>`:""}</div></div>`).join(""):'<p class="note">ჩანაწერი ჯერ არ არის.</p>';
+  $("#ppeList").innerHTML=rows.length?ppeTable(rows,me.role==="admin"):'<p class="note">ჩანაწერი ჯერ არ არის.</p>';
   if(me.role==="director"&&typeof dashGroup!=="undefined"&&dashGroup==="warehouse") renderDash("warehouse");
 }
+function ppeTable(rows,del){
+  return `<div style="overflow-x:auto"><table class="ppeT"><thead><tr><th>N</th><th>თანამშრომელი / გაცემული</th><th>ზომა · დღე</th><th>ხელი</th>${del?"<th></th>":""}</tr></thead><tbody>`+rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(r.name)}</b><small>${(r.items||[]).map(esc).join(", ")||"—"}</small></td><td style="white-space:nowrap">${r.size?"<b>"+esc(r.size)+"</b> · ":""}${geoDate(r.date).slice(0,5)}</td><td><img src="${r.sig}" alt="ხელმოწერა"></td>${del?`<td><button class="x" onclick="ppeDel('${r.id}')">✕</button></td>`:""}</tr>`).join("")+`</tbody></table></div>`;
+}
+let ppeDashOpen=false;
+window.ppeDashToggle=()=>{ ppeDashOpen=!ppeDashOpen; if(dashGroup==="warehouse") renderDash("warehouse"); };
 function ppeDashCard(start){
   const rows=Object.keys(ppeLog).map(id=>({id,...ppeLog[id]})).filter(r=>r.date&&new Date(r.date+"T00:00:00").getTime()>=start).sort((a,b)=>String(b.date).localeCompare(String(a.date))||(num(b.at)-num(a.at)));
-  return `<div class="dashCard"><h3 style="margin:0 0 8px">🦺 დაცვის საშუალებების გაცემა <span class="note" style="margin:0 0 0 6px">${rows.length} ჩანაწერი</span></h3>`+(rows.length?rows.slice(0,40).map(r=>`<div class="row" style="align-items:center;gap:10px;margin:0;padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow" style="min-width:0"><b>${esc(r.name)}</b><div class="note" style="margin:2px 0 0">${(r.items||[]).map(esc).join(", ")}${r.size?" · ზომა "+esc(r.size):""}</div><div class="note" style="margin:2px 0 0;font-size:12px">${geoDate(r.date)} · გასცა: ${esc(r.byName||"")}</div></div><img src="${r.sig}" alt="" style="height:44px;max-width:38%;border:1px solid #e1e5e3;border-radius:8px;background:#fff"></div>`).join(""):'<p class="note">ამ პერიოდში გაცემა არ არის.</p>')+`</div>`;
+  return `<div class="dashCard" style="padding:10px 12px"><button type="button" onclick="ppeDashToggle()" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%"><b style="flex:1;font-size:15px">🦺 დაცვის საშუალებების გაცემა <span class="note" style="margin:0 0 0 6px">${rows.length} ჩანაწერი</span></b><span style="font-size:13px;color:#186090;font-weight:700">${ppeDashOpen?"დახურვა ▴":"ნახვა ▾"}</span></button>`+(ppeDashOpen?`<div style="max-height:340px;overflow-y:auto;margin-top:8px">${rows.length?ppeTable(rows.slice(0,60),false):'<p class="note">ამ პერიოდში გაცემა არ არის.</p>'}</div>`:"")+`</div>`;
 }
 function ppeFiltered(){
   const q=($("#ppeQ").value||"").trim().toLowerCase(), f=$("#ppeFrom").value, t=$("#ppeTo").value;
