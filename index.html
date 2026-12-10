@@ -724,7 +724,7 @@ section:not(.menuMode) > .appGridL{display:none}
           <div style="flex:1;min-width:150px"><input type="text" id="ppeQ" placeholder="🔎 ძებნა: სახელი ან საშუალება"></div>
           <div><input type="date" id="ppeFrom" title="თარიღიდან"></div>
           <div><input type="date" id="ppeTo" title="თარიღამდე"></div>
-          <button class="btn sm" type="button" id="ppePrint">🖨 უწყისის ბეჭდვა</button>
+          <button class="btn sm" type="button" id="ppePrint">📄 PDF / ბეჭდვა</button>
         </div>
         <div id="ppeList"></div>
       </div>
@@ -2929,11 +2929,12 @@ function ppePrint(){
   const rows=ppeFiltered().slice().reverse();
   if(!rows.length){ alert("ბეჭდვისთვის ჩანაწერი არ არის."); return; }
   const by=[...new Set(rows.map(r=>r.byName).filter(Boolean))].join(", ");
-  $("#printSheets").innerHTML=`<div class="sheet"><h2 style="text-align:center;margin:0 0 4px;font-size:14pt">ინდივიდუალური დაცვის საშუალებების გაცემის უწყისი</h2><p style="text-align:center;margin:0 0 8px">შ.პ.ს. „გზა“</p>
+  $("#printSheets").innerHTML=`<div class="sheet"><h2 style="text-align:center;margin:0 0 4px;font-size:14pt">ინდივიდუალური დაცვის საშუალებების გაცემის უწყისი</h2><p style="text-align:center;margin:0 0 2px">შ.პ.ს. „გზა“</p><p style="text-align:center;margin:0 0 8px;font-size:10pt">${(()=>{const f=$("#ppeFrom").value,t=$("#ppeTo").value;return f||t?"პერიოდი: "+(f?geoDate(f):"…")+" — "+(t?geoDate(t):"…"):"გაცემები: "+geoDate(rows[0].date)+" — "+geoDate(rows[rows.length-1].date)})()}</p>
   <table class="st-t"><thead><tr><th style="width:8mm">N</th><th>სახელი / გვარი</th><th>გაცემული საშუალება</th><th style="width:16mm">ზომა</th><th style="width:22mm">თარიღი</th><th style="width:38mm">ხელმოწერა</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(r.name)}</td><td style="text-align:left">${(r.items||[]).map(esc).join(", ")}</td><td>${esc(r.size||"")}</td><td>${geoDate(r.date)}</td><td><img src="${r.sig}" style="height:10mm;max-width:36mm"></td></tr>`).join("")}</tbody></table>
   <p style="margin-top:14px">გამცემი პირი: <b>${esc(by)}</b></p><p>ხელმოწერა: ____________________ <span style="font-size:9pt;color:#555">(თანამშრომლების ხელმოწერები ელექტრონულად არის მიღებული)</span></p></div>`;
   document.body.classList.add("printing");
-  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove("printing"),400)},150);
+  const oldT=document.title; document.title="დაცვის საშუალებების უწყისი "+rows[0].date+"_"+rows[rows.length-1].date;
+  setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove("printing");document.title=oldT},600)},150);
 }
 
 /* ---------- დასაწყობება — ტერიტორიის რუკა ---------- */
