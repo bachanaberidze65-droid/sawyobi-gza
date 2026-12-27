@@ -8119,7 +8119,9 @@ function spImpBuild(J){
     const dupWith=seenSer[serial]!==undefined?seenSer[serial]:(taken[serial]!==undefined?taken[serial]:null);
     if(dupWith!==null) warn.push("ნომერი "+serial+" მეორდება: «"+(u.client||"—")+"» და «"+dupWith+"» — ორივე გადმოვა, მონიშნულია როგორც განმეორებადი");
     if(seenSer[serial]===undefined) seenSer[serial]=u.client||"—";
-    const rec=Object.assign({serial,productId:pmap[u.productId],status:u.status==="installed"?"installed":"dispatched",jstatus:u.status||"",client:u.client||"",clientId:cid("",u.client),dispatchEntryId:u.dispatchEntryId?spImpKey(u.dispatchEntryId):"",dispatchedAt:Number(u.dispatchedAt)||0,jid:u.id},base);
+    const st=["available","skipped","dispatched","departed","installed"].includes(u.status)?u.status:"dispatched";
+    const rec=Object.assign({serial,productId:pmap[u.productId],status:st,jstatus:u.status||"",client:u.client||"",clientId:cid("",u.client),dispatchEntryId:u.dispatchEntryId?spImpKey(u.dispatchEntryId):"",dispatchedAt:Number(u.dispatchedAt)||0,jid:u.id},base);
+    if(u.producedEntryId) rec.producedEntryId=spImpKey(u.producedEntryId); if(u.producedAt) rec.producedAt=Number(u.producedAt)||0; if(u.legacyImport) rec.legacyImport=true; if(u.legacyGap) rec.legacyGap=true;
     if(dupWith!==null) rec.dupSerial=true;
     if(u.installedAt) rec.installedAt=Number(u.installedAt); if(u.departedAt) rec.departedAt=Number(u.departedAt);
     put("units","septik/units/"+k,rec,false); });
