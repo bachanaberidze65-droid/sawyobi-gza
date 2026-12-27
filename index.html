@@ -1699,7 +1699,7 @@ section:not(.menuMode) > .appGridL{display:none}
           <div class="grow" id="spGroupBox" style="display:none !important"><label class="f">ჯგუფი</label><select id="spPGroup"></select></div>
           <div class="grow hidden" id="spReasonBox"><label class="f">დეფექტის მიზეზი</label><input type="text" id="spPReason" placeholder="არასავალდებულო"></div>
         </div>
-        <div id="spSerBox" style="margin-top:12px"><div id="spPSerPrev" class="spSerPrev"></div><details class="spMore"><summary>✎ ნომრის შეცვლა ან გამოტოვება</summary><div class="row" style="align-items:flex-start;margin-top:8px"><div style="max-width:200px"><label class="f">საწყისი №</label><input type="text" id="spPStart" inputmode="numeric" placeholder="ავტომატური"></div><div class="grow"><label class="f">გამოტოვებული ნომრები</label><input type="text" id="spPSkip" placeholder="მაგ. 1975, 1980 (არასავალდებულო)"></div></div></details></div>
+        <div id="spSerBox" style="margin-top:12px"><div id="spPSerPrev" class="spSerPrev"></div><details class="spMore" id="spSerMore"><summary>✎ საწყისი ნომერი (პირველი გამოყენებისთვის)</summary><div class="row" style="align-items:flex-start;margin-top:8px"><div style="max-width:200px"><label class="f">საწყისი №</label><input type="text" id="spPStart" inputmode="numeric" placeholder="ავტომატური"></div><div class="grow"><label class="f">გამოტოვებული ნომრები</label><input type="text" id="spPSkip" placeholder="მაგ. 1975, 1980 (არასავალდებულო)"></div></div></details></div>
         <div id="spWkBox" class="hidden" style="margin-top:14px">
           <label class="f">ვინ მუშაობდა დღეს <span id="spWkCount"></span></label>
           <div id="spWkChips" class="spChips"></div>
@@ -7983,6 +7983,7 @@ function spPlanSerials(qty,startStr,skipStr){
 }
 function spSerPreview(){
   const el=$("#spPSerPrev"); if(!el) return;
+  const mo=$("#spSerMore"); if(mo) mo.style.display=spMaxSerial()>0?"none":"";
   if(spMode!=="production"){ el.textContent=""; return; }
   const q=Math.round(num($("#spPQty").value)); if(!(q>0)){ el.textContent=""; return; }
   const p=spPlanSerials(q,$("#spPStart").value,$("#spPSkip").value);
