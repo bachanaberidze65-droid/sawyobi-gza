@@ -1714,7 +1714,7 @@ section:not(.menuMode) > .appGridL{display:none}
           <div class="grow"><label class="f">პროდუქცია</label><select id="spFProduct"></select></div>
           <div class="grow"><label class="f">ძებნა</label><input type="search" id="spFQ" placeholder="კლიენტი, მძღოლი, შენიშვნა…"></div>
         </div>
-        <p class="note" style="margin:0 0 10px">თვეზე დააჭირე — გაიშლება დღეებად, დღეზე — ჩანაწერებად.</p>
+        <div class="row" style="align-items:center;margin-bottom:10px"><p class="note grow" style="margin:0">თვეზე დააჭირე — გაიშლება დღეებად, დღეზე — ჩანაწერებად.</p><button class="btn ghost sm" type="button" onclick="spHistExcel()">📥 Excel</button></div>
         <div id="spHist"></div>
       </div>
     </section>
@@ -7747,6 +7747,28 @@ const SP_MS=["იან","თებ","მარ","აპრ","მაი","ივ
 function spWeekLabel(ws){ const a=new Date(ws+"T00:00:00"), b=new Date(a); b.setDate(a.getDate()+6); const f=d=>d.getDate()+" "+SP_MS[d.getMonth()]; return f(a)+" – "+f(b)+(ws===spD2S(spMonday(new Date()))?" (მიმდინარე)":""); }
 window.spWeekShift=n=>{ const d=new Date(spWeek+"T00:00:00"); d.setDate(d.getDate()+7*n); spWeek=spD2S(d); spRenderPlan(); };
 const spUnitList=()=>Object.keys(spUnits).map(id=>({id,...spUnits[id]}));
+
+
+window.spHistExcel=()=>{
+  if(typeof XLSX==="undefined"){ alert("Excel-ის მოდული ვერ ჩაიტვირთა — შეამოწმე ინტერნეტი."); return; }
+  const ft=$("#spFType").value, fp=$("#spFProduct").value, q=($("#spFQ").value||"").trim().toLowerCase();
+  const list=Object.keys(spEntries).map(id=>({id,...spEntries[id]})).filter(e=>e.date)
+    .filter(e=>ft==="all"||e.type===ft).filter(e=>!fp||e.productId===fp)
+    .filter(e=>!q||[e.client,e.taker,e.car,e.note,e.reason,spPName(e)].join(" ").toLowerCase().includes(q))
+    .sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.jts||a.at||0)-(b.jts||b.at||0));
+  if(!list.length){ alert("ექსპორტისთვის ჩანაწერები არ არის."); return; }
+  const rows=list.map(e=>{
+    let sr="";
+    if(e.type==="production") sr=spCompact(spProducedSerials(e.id));
+    else if(e.type==="dispatch") sr=spSerialsOf(e.id).join(", ");
+    else if(e.type==="return") sr=spParseSerials(e.serials).join(", ");
+    return {"თარიღი":e.date,"ტიპი":spTypeLabel[e.type]||e.type,"პროდუქცია":spPName(e),"რაოდენობა":num(e.qty),"კლიენტი":e.client||"","მძღოლი":e.taker||"","მანქანა":e.car||"","სერიული ნომრები":sr,"ჯგუფი":(e.groupId&&spGroups[e.groupId])?spGroups[e.groupId].name:"","მიზეზი":e.reason||"","შენიშვნა":e.note||""};
+  });
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws["!cols"]=[{wch:12},{wch:11},{wch:18},{wch:10},{wch:22},{wch:18},{wch:12},{wch:26},{wch:14},{wch:16},{wch:24}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"ისტორია");
+  XLSX.writeFile(wb,"septikebi-istoria-"+todayISO()+".xlsx");
+};
 
 /* ---- ეტაპი 6: სკანირებული დოკუმენტები (ადმინი ტვირთავს, ადმინი/ტანაადმინი/დირექტორი ხედავს) ---- */
 let spDocsMeta=[];
