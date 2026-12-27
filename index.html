@@ -1913,8 +1913,14 @@ section:not(.menuMode) > .appGridL{display:none}
         <div class="row"><button class="btn ghost" type="button" id="spImpVerify">🔍 შემოწმება</button><button class="btn ghost" type="button" id="spImpRelink">🔗 კლიენტების დაკავშირება</button></div>
         <div id="spImpRep" style="margin-top:12px"></div>
       </div>
+      <div class="card" id="spFillCard">
+        <h3>4. ძველი წარმოების ჩანაწერებზე ნომრების მიბმა</h3>
+        <p class="note" style="margin:0 0 10px">ძველ წარმოებას ნომრები არ შეჰქონდა. ეს ღილაკი ძველ ჩანაწერებს თარიღის მიხედვით რიგრიგობით მიაბამს არსებულ ძველ ნომრებს (110 და 160 ცალ-ცალკე), რომ ისტორიაში სეპტიკის ხატები გამოჩნდეს. წინასწარ დაგანახებს რას ჩაწერს. ასეთი ნომრები სავარაუდოა და ისტორიაში ასეც მოინიშნება.</p>
+        <div class="row"><button class="btn ghost" type="button" id="spFillPrev">🔍 წინასწარი ნახვა</button><button class="btn hidden" type="button" id="spFillRun">✓ მიბმა</button></div>
+        <div id="spFillRep" style="margin-top:12px"></div>
+      </div>
       <div class="card" id="spClrCard">
-        <h3>4. 🧹 ბაზის გასუფთავება</h3>
+        <h3>5. 🧹 ბაზის გასუფთავება</h3>
         <p class="note" style="margin:0 0 10px">შეგიძლია ნებისმიერ დროს გაასუფთაო სეპტიკების მონაცემები (მაგ. სატესტო გადმოტანის მერე). ჟურნალს და სხვა განყოფილებებს (საწყობი, ბლოკი, ბეტონი, კლიენტებისა და მძღოლების სია) არ ეხება.</p>
         <label class="f">რა წაიშალოს</label>
         <select id="spClrMode"><option value="imp">მხოლოდ ჟურნალიდან გადმოტანილი (ახალში ჩაწერილი დარჩება)</option><option value="all">ყველაფერი — გადმოტანილიც და ახალში შეყვანილიც (სატესტოც)</option></select>
@@ -7229,7 +7235,7 @@ function spRowHtml(e,withActions){
   let det="";
   if(e.type==="dispatch"){ det=[e.client,e.taker,e.car].filter(Boolean).map(esc).join(" · "); const sr=spSerialsOf(e.id); if(sr.length) det+=spTanks(sr,{fill:"#2f8f58",w:58}); }
   else if(e.type==="defect") det=esc(e.reason||"");
-  else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; const ps=e.type==="production"?spProducedSerials(e.id):[]; if(ps.length) det+=spTanks(ps,{w:72}); }
+  else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; const ps=e.type==="production"?spProducedSerials(e.id):[]; if(ps.length){ det+=spTanks(ps,{w:72}); if(spUnitList().some(u=>u.producedEntryId===e.id&&u.fillGuess)) det+='<div class="note" style="margin:0">ნომრები სავარაუდოა (ძველი ჩანაწერი)</div>'; } }
   if(e.note) det+=(det?" · ":"")+esc(e.note);
   if(e.type==="production"&&e.groupId&&spGroups[e.groupId]) det=`<span class="chip" style="background:#e8eef2;color:#186090">${esc(spGroups[e.groupId].name)}</span> `+det;
   const serBtn=withActions&&e.type==="dispatch"&&spCanDisp()?`<button class="btn ghost sm" title="სერიული ნომრის დამატება" onclick="spAddSerials('${e.id}')">№</button> `:"";
@@ -7863,6 +7869,47 @@ function spRenderProdBtns(){
 }
 function spFlash(el){ try{ if(el) el.scrollIntoView({block:"center",behavior:"smooth"}); if(navigator.vibrate) navigator.vibrate(60); }catch(_){} }
 
+
+/* ---- ძველი წარმოების ჩანაწერებზე ნომრების მიბმა (სავარაუდო) ---- */
+function spFillPlan(entries,units){
+  const linked=new Set(units.filter(u=>u.producedEntryId).map(u=>u.producedEntryId));
+  const pool={}; units.filter(u=>!u.producedEntryId&&(u.legacyImport||u.legacyGap)&&/^\d+$/.test(String(u.serial))).forEach(u=>{ (pool[u.productId]=pool[u.productId]||[]).push(u); });
+  Object.keys(pool).forEach(k=>pool[k].sort((a,b)=>parseInt(a.serial,10)-parseInt(b.serial,10)));
+  const ents=entries.filter(e=>e.type==="production"&&!linked.has(e.id)&&num(e.qty)>0&&e.productId).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(num(a.at)-num(b.at)));
+  const cur={}, plan=[], left={};
+  ents.forEach(e=>{
+    const pl=pool[e.productId]||[], c=cur[e.productId]||0, q=Math.round(num(e.qty));
+    if(left[e.productId]){ left[e.productId].entries++; left[e.productId].pcs+=q; return; }
+    if(c+q<=pl.length){ plan.push({e,units:pl.slice(c,c+q)}); cur[e.productId]=c+q; }
+    else { left[e.productId]={entries:1,pcs:q}; }
+  });
+  const stat={}; ents.forEach(e=>{ const t=stat[e.productId]=stat[e.productId]||{entries:0,pcs:0,pool:(pool[e.productId]||[]).length,used:0}; t.entries++; t.pcs+=Math.round(num(e.qty)); });
+  plan.forEach(x=>{ stat[x.e.productId].used+=x.units.length; });
+  return {plan,stat,left,pool};
+}
+let spFillCur=null;
+window.spFillPreview=()=>{
+  const box=$("#spFillRep"); if(!box) return;
+  if(!me||(me.role!=="admin"&&me.role!=="tanaadmini")){ box.innerHTML='<p class="note">მხოლოდ ადმინისთვის.</p>'; return; }
+  const r=spFillCur=spFillPlan(Object.keys(spEntries).map(id=>({id,...spEntries[id]})),spUnitList());
+  if(!r.plan.length){ box.innerHTML='<p class="note">მისაბმელი არაფერია: ან ძველი ნომრები (გადმოტანილი ჟურნალიდან) არ არის, ან ყველა ჩანაწერს უკვე აქვს ნომრები.</p>'; $("#spFillRun").classList.add("hidden"); return; }
+  let h='<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:#666"><th style="padding:6px 4px">პროდუქცია</th><th>ჩანაწერი</th><th>ცალი</th><th>ძველი ნომრები</th><th>მიებმება</th></tr>';
+  Object.keys(r.stat).forEach(k=>{ const t=r.stat[k], lf=r.left[k]; h+=`<tr style="border-top:1px solid #e5e8ec"><td style="padding:6px 4px">${esc(spProducts[k]?spProducts[k].name:k)}</td><td>${t.entries}</td><td>${t.pcs}</td><td>${t.pool}</td><td>${t.used} ცალი${lf?` <span style="color:#b3261e">· ${lf.pcs} ცალი (${lf.entries} ჩანაწერი) ვერ მიებმება</span>`:""}</td></tr>`; });
+  h+='</table>';
+  const show=[...r.plan.slice(0,3),...(r.plan.length>6?[null]:[]),...r.plan.slice(-3)].filter((x,i,a)=>r.plan.length>6||i<r.plan.length);
+  h+='<div style="margin-top:12px;font-size:14px">'+show.map(x=>x===null?'<div class="note">…</div>':`<div style="margin:4px 0"><b>${esc(String(x.e.date))}</b> · ${esc(x.e.productName||"")} × ${esc(String(x.e.qty))} → <span class="mono">${esc(spCompact(x.units.map(u=>u.serial)))}</span></div>`).join("")+'</div>';
+  box.innerHTML=h; $("#spFillRun").classList.remove("hidden");
+};
+window.spFillApply=async()=>{
+  const r=spFillCur; if(!r||!r.plan.length) return;
+  const n=r.plan.reduce((a,x)=>a+x.units.length,0);
+  if(!confirm("მიებმება "+n+" ნომერი "+r.plan.length+" ძველ წარმოების ჩანაწერს. ნომრები სავარაუდოა. გავაგრძელო?")) return;
+  const upd={}; r.plan.forEach(x=>x.units.forEach(u=>{ upd["septik/units/"+u.id+"/producedEntryId"]=x.e.id; upd["septik/units/"+u.id+"/fillGuess"]=true; }));
+  const box=$("#spFillRep");
+  try{ await db.ref().update(upd); box.innerHTML='<div class="msg ok">✓ მიება '+n+' ნომერი. ისტორიაში ახლა ხატები ჩანს.</div>'; $("#spFillRun").classList.add("hidden"); spFillCur=null; }
+  catch(err){ box.innerHTML='<div class="msg err">შეცდომა: '+esc(err&&err.message||err)+'</div>'; }
+};
+
 /* ---- ეტაპი 6: სკანირებული დოკუმენტები (ადმინი ტვირთავს, ადმინი/ტანაადმინი/დირექტორი ხედავს) ---- */
 let spDocsMeta=[];
 const SP_DOC_MAX=8*1024*1024;
@@ -8345,7 +8392,7 @@ function spImpInit(){
     if(t.spimp!==undefined){ spImpPMap[t.spimp]=e.target.value; spImpRenderPreview(); }
     else if(t.spimpc!==undefined){ const n=spImpUnm[Number(t.spimpc)]; if(n!==undefined){ if(e.target.value) spImpCMap[n]=e.target.value; else delete spImpCMap[n]; spImpRenderPreview(); } } });
   $("#spClrRun").onclick=spClrRun; $("#spClrBakBtn").onclick=spBackup; ["#spClrMode","#spClrData","#spClrSet"].forEach(s=>$(s).onchange=spClrCount);
-  $("#spImpRun").onclick=spImpRun; $("#spImpVerify").onclick=spImpVerify; $("#spImpRelink").onclick=spImpRelink;
+  if($("#spFillPrev")){ $("#spFillPrev").onclick=spFillPreview; $("#spFillRun").onclick=spFillApply; } $("#spImpRun").onclick=spImpRun; $("#spImpVerify").onclick=spImpVerify; $("#spImpRelink").onclick=spImpRelink;
 }
 /* ---- გასუფთავება / ბექაფი ---- */
 const SP_CLR_DATA={entries:()=>spEntries,matledger:()=>spLedger,units:()=>spUnits,schedules:()=>spSchedules,weekplans:()=>spWeekPlans,weekalloc:()=>spAllocs,closed:()=>spClosed,clientmeta:()=>spCliMeta};
