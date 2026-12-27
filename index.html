@@ -675,6 +675,7 @@ section:not(.menuMode) > .appGridL{display:none}
     <button data-v="spmat" data-g="septik" data-r="admin,tanaadmini,bugalteri">მასალა</button>
     <button data-v="spplan" data-g="septik" data-r="admin,tanaadmini,septik_disp">გეგმა და განრიგი</button>
     <button data-v="spinst" data-g="septik" data-r="admin,tanaadmini">ჩაფლვა</button>
+    <button data-v="spdocs" data-g="septik" data-r="director,admin,tanaadmini">დოკუმენტები</button>
     <button data-v="spimp" data-g="septik" data-r="admin">ჟურნალიდან გადმოტანა</button>
     <button data-v="spset" data-g="septik" data-r="admin,tanaadmini">პარამეტრები</button>
     <button data-v="qva" data-g="qva" data-r="director,admin,tanaadmini">ქვის სამტვრევი</button>
@@ -1816,6 +1817,24 @@ section:not(.menuMode) > .appGridL{display:none}
         <div class="row" style="margin-bottom:10px"><div class="grow"><input type="search" id="spInstQ" placeholder="ძებნა: კომპანია ან ნომერი"></div></div>
         <p class="note" style="margin:0 0 10px">ჩაფლვის დასადასტურებლად დააჭირე ნომერს ⏳. დადასტურების გასაუქმებლად — ✓ ნომერს.</p>
         <div id="spInstList"></div>
+      </div>
+    </section>
+
+    <section id="v-spdocs" class="hidden">
+      <h2 class="sec">🛢️ სეპტიკები — დოკუმენტები</h2>
+      <div class="msg hidden" data-sp="perm"></div>
+      <div class="card hidden" id="spDocUp">
+        <h3>სკანირებული დოკუმენტის ატვირთვა</h3>
+        <div class="row" style="align-items:flex-start"><div class="grow"><label class="f">დასახელება</label><input type="text" id="spDocTitle" placeholder="მაგ. სერიული ნომრების ნუსხა"></div><div style="max-width:180px"><label class="f">თარიღი</label><input type="date" id="spDocDate"></div></div>
+        <label class="f" style="margin-top:10px">ფაილი (PDF ან ფოტო, შეგიძლია რამდენიმე)</label>
+        <input type="file" id="spDocFile" accept="application/pdf,image/*" multiple>
+        <div id="spDocStat" class="note" style="margin:8px 0"></div>
+        <button class="btn" type="button" id="spDocBtn" onclick="spDocUpload()">ატვირთვა</button>
+      </div>
+      <div class="card">
+        <div class="row" style="align-items:center"><h3 style="margin:0" class="grow">დოკუმენტები</h3><span class="note" id="spDocCount" style="margin:0"></span></div>
+        <input type="text" id="spDocQ" placeholder="🔍 ძებნა დასახელებით" oninput="spRenderDocs()" style="margin:10px 0">
+        <div id="spDocList"></div>
       </div>
     </section>
 
@@ -7041,6 +7060,7 @@ function spStartListeners(){
   on("weekalloc",v=>{spAllocs=v});
   on("units",v=>{spUnits=v});
   on("clientmeta",v=>{spCliMeta=v});
+  if(spDocsView()) db.ref("septikDocsMeta").on("value",sn=>{ const v=sn.val()||{}; spDocsMeta=Object.keys(v).map(k=>({id:k,...v[k]})); spRenderDocs(); },e=>console.warn("septikDocsMeta:",e&&e.code));
 }
 function spProdIds(onlyActive){
   return Object.keys(spProducts).filter(k=>!onlyActive||spProducts[k].active!==false)
@@ -7075,11 +7095,12 @@ function spRefresh(){
   if(typeof dashGroup!=="undefined"&&dashGroup==="septik"&&me.role==="director") renderDash("septik");
 }
 function spRender(v){
-  const perm={spprod:spCanProd,spdisp:spCanDisp,spstock:()=>spCanView()&&me.role!=="septik_prod",spset:spIsAdm,sppay:()=>me&&SP_ROLES_PAY.includes(me.role),spmat:()=>me&&SP_ROLES_MATV.includes(me.role),spplan:()=>me&&SP_ROLES_PLAN.includes(me.role),spinst:spIsAdm,spimp:isOwner}[v];
+  const perm={spprod:spCanProd,spdisp:spCanDisp,spstock:()=>spCanView()&&me.role!=="septik_prod",spset:spIsAdm,sppay:()=>me&&SP_ROLES_PAY.includes(me.role),spmat:()=>me&&SP_ROLES_MATV.includes(me.role),spplan:()=>me&&SP_ROLES_PLAN.includes(me.role),spinst:spIsAdm,spimp:isOwner,spdocs:spDocsView}[v];
   const ok=perm?perm():false;
   $$("#v-"+v+" [data-sp=perm]").forEach(m=>{ if(ok) hide(m); else show(m,"ამ განყოფილებაზე წვდომა არ გაქვს.","err"); });
   if(v==="spprod"){ const d=$("#spPDate"); if(d){ const lk=me&&me.role==="septik_prod"; if(lk){ d.value=todayISO(); d.readOnly=true; d.min=d.max=todayISO(); } else{ d.readOnly=false; d.removeAttribute("min"); d.removeAttribute("max"); if(!d.value) d.value=todayISO(); } } const db_=$("#spModeDef"); if(db_) db_.classList.toggle("hidden",!!(me&&me.role==="septik_prod")); if(me&&me.role==="septik_prod"&&spMode!=="production") spMode="production"; spSetMode(spMode); }
   if(v==="spdisp"){ const d=$("#spDDate"); if(d&&!d.value) d.value=todayISO(); }
+  if(v==="spdocs") spRenderDocs();
   spRefresh();
 }
 function spFillSelects(){
@@ -7692,6 +7713,79 @@ const SP_MS=["იან","თებ","მარ","აპრ","მაი","ივ
 function spWeekLabel(ws){ const a=new Date(ws+"T00:00:00"), b=new Date(a); b.setDate(a.getDate()+6); const f=d=>d.getDate()+" "+SP_MS[d.getMonth()]; return f(a)+" – "+f(b)+(ws===spD2S(spMonday(new Date()))?" (მიმდინარე)":""); }
 window.spWeekShift=n=>{ const d=new Date(spWeek+"T00:00:00"); d.setDate(d.getDate()+7*n); spWeek=spD2S(d); spRenderPlan(); };
 const spUnitList=()=>Object.keys(spUnits).map(id=>({id,...spUnits[id]}));
+
+/* ---- ეტაპი 6: სკანირებული დოკუმენტები (ადმინი ტვირთავს, ადმინი/ტანაადმინი/დირექტორი ხედავს) ---- */
+let spDocsMeta=[];
+const SP_DOC_MAX=8*1024*1024;
+const spDocsView=()=>me&&(me.role==="admin"||me.role==="tanaadmini"||me.role==="director");
+function spRenderDocs(){
+  const list=$("#spDocList"); if(!list) return;
+  const up=$("#spDocUp"); if(up){ up.classList.toggle("hidden",!isOwner()); const dd=$("#spDocDate"); if(dd&&!dd.value) dd.value=todayISO(); }
+  if(!spDocsView()){ list.innerHTML=""; return; }
+  const q=($("#spDocQ").value||"").trim().toLowerCase();
+  const rows=spDocsMeta.filter(d=>!q||String(d.title||"").toLowerCase().includes(q)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(b.uploadedAt||0)-(a.uploadedAt||0));
+  $("#spDocCount").textContent=spDocsMeta.length?spDocsMeta.length+" დოკუმენტი":"";
+  list.innerHTML=rows.length?rows.map(d=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><div class="grow" style="min-width:0;cursor:pointer" onclick="spDocOpen('${esc(d.id)}')"><div style="font-weight:700;word-break:break-word">📄 ${esc(d.title||"დოკუმენტი")}</div><div class="note" style="margin:2px 0 0">${esc(d.date||"")} · ${d.pageCount||0} გვერდი</div></div><button class="btn ghost sm" onclick="spDocOpen('${esc(d.id)}')">გახსნა</button>${isOwner()?`<button class="btn ghost sm" onclick="spDocDel('${esc(d.id)}')">✕</button>`:""}</div>`).join(""):'<p class="note">დოკუმენტები ჯერ არ არის.</p>';
+}
+function spLoadScript(src){ return new Promise((res,rej)=>{ if(document.querySelector('script[data-lazy="'+src+'"]')) return res(); const sc=document.createElement("script"); sc.src=src; sc.dataset.lazy=src; sc.onload=()=>res(); sc.onerror=()=>rej(new Error("სკრიპტი ვერ ჩაიტვირთა (ინტერნეტი?)")); document.head.appendChild(sc); }); }
+function spCanvasJpeg(c,maxW,q){ let o=c; if(c.width>maxW){ const k=maxW/c.width; o=document.createElement("canvas"); o.width=maxW; o.height=Math.round(c.height*k); const x=o.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,o.width,o.height); x.drawImage(c,0,0,o.width,o.height); } return o.toDataURL("image/jpeg",q); }
+function spImgPage(file,maxW,q){ return new Promise((res,rej)=>{ const url=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0); URL.revokeObjectURL(url); res(spCanvasJpeg(c,maxW,q)); }; im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error("ფოტო ვერ გაიხსნა")); }; im.src=url; }); }
+async function spPdfPages(file,maxW,q,prog){
+  await spLoadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise, pages=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i), v1=pg.getViewport({scale:1}), vp=pg.getViewport({scale:maxW/v1.width});
+    const c=document.createElement("canvas"); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+    const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:vp}).promise;
+    pages.push(c.toDataURL("image/jpeg",q)); if(prog) prog(i,pdf.numPages);
+  }
+  return pages;
+}
+window.spDocUpload=async()=>{
+  if(!isOwner()) return;
+  const files=Array.from($("#spDocFile").files||[]), st=$("#spDocStat"), btn=$("#spDocBtn");
+  if(!files.length){ st.textContent="აირჩიე ფაილი."; return; }
+  btn.disabled=true; st.style.color="";
+  try{
+    let pages=null, bytes=0;
+    for(const [maxW,q] of [[1400,0.62],[1100,0.5],[900,0.42]]){
+      pages=[];
+      for(const f of files){
+        if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)) pages.push(...await spPdfPages(f,maxW,q,(i,n)=>{ st.textContent="მუშავდება: "+f.name+" — გვერდი "+i+"/"+n; }));
+        else { st.textContent="მუშავდება: "+f.name; pages.push(await spImgPage(f,maxW,q)); }
+      }
+      bytes=pages.reduce((a,x)=>a+x.length,0); if(bytes<=SP_DOC_MAX) break;
+    }
+    if(bytes>SP_DOC_MAX) throw new Error("ფაილი ძალიან დიდია (ბევრი გვერდი) — ატვირთე ნაწილ-ნაწილ.");
+    const id="doc_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
+    const title=$("#spDocTitle").value.trim()||files[0].name.replace(/\.[^.]+$/,""), date=$("#spDocDate").value||todayISO();
+    st.textContent="იტვირთება... ("+Math.round(bytes/1024)+" KB)";
+    await db.ref("septikDocs/"+id).set({pages});
+    await db.ref("septikDocsMeta/"+id).set({title,date,pageCount:pages.length,uploadedAt:firebase.database.ServerValue.TIMESTAMP,by:me.uid});
+    $("#spDocTitle").value=""; $("#spDocFile").value=""; st.textContent="✓ დოკუმენტი აიტვირთა";
+  }catch(e){ console.error(e); st.style.color="#b3261e"; st.textContent="შეცდომა: "+(/permission/i.test(e.code||e.message||"")?"ბაზამ არ მიიღო — გამოაქვეყნე ახალი წესები (Rules).":e.message); }
+  finally{ btn.disabled=false; }
+};
+window.spDocOpen=id=>{
+  const d=spDocsMeta.find(x=>x.id===id); if(!d) return;
+  const old=document.getElementById("spDocBox"); if(old) old.remove();
+  const box=document.createElement("div"); box.id="spDocBox";
+  box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;overflow:auto;padding:16px 10px";
+  box.innerHTML=`<div style="background:#fff;border-radius:12px;max-width:900px;margin:0 auto;padding:16px"><div class="row" style="align-items:center"><div class="grow"><b>${esc(d.title||"დოკუმენტი")}</b><div class="note" style="margin:2px 0 0">${esc(d.date||"")} · ${d.pageCount||0} გვერდი</div></div><button class="btn ghost" type="button" id="spDocClose">დახურვა</button></div><div id="spDocPages" style="margin-top:12px"><p class="note">იტვირთება...</p></div></div>`;
+  document.body.appendChild(box);
+  $("#spDocClose").onclick=()=>box.remove(); box.addEventListener("click",e=>{ if(e.target===box) box.remove(); });
+  db.ref("septikDocs/"+id).once("value").then(sn=>{
+    const v=sn.val(), pages=v&&v.pages?Object.keys(v.pages).map(k=>v.pages[k]):[], el=$("#spDocPages"); if(!el) return;
+    el.innerHTML=pages.length?pages.map((src,i)=>`<img src="${src}" alt="გვერდი ${i+1}" style="width:100%;display:block;margin-bottom:10px;border:1px solid var(--line);border-radius:6px;background:#fff">`).join(""):'<p class="note">გვერდები ვერ მოიძებნა.</p>';
+  }).catch(e=>{ const el=$("#spDocPages"); if(el) el.innerHTML='<p class="msg err">ჩატვირთვა ვერ მოხერხდა: '+esc(e.message||e.code)+'</p>'; });
+};
+window.spDocDel=async id=>{
+  if(!isOwner()) return; if(!confirm("წავშალოთ ეს დოკუმენტი?")) return;
+  try{ await db.ref("septikDocsMeta/"+id).remove(); await db.ref("septikDocs/"+id).remove(); }catch(e){ alert("ვერ წაიშალა: "+(e.code||e.message)); }
+};
+
 /* ---- ეტაპი 5: ნომრების ავტომატური მინიჭება ---- */
 const spSerKey=s=>{ s=String(s==null?"":s).trim(); return /^\d+$/.test(s)?String(parseInt(s,10)):s; };
 const spPad=n=>String(n).padStart(4,"0");
