@@ -203,6 +203,38 @@ p.lead{color:var(--txt-2);font-size:13.5px;margin-bottom:18px}
 @media(max-width:1000px) and (min-width:641px){.homeGrid{grid-template-columns:repeat(3,1fr);gap:16px}}
 @media(max-width:640px){.homeGrid{grid-template-columns:1fr 1fr;gap:12px}.homeCard{padding:20px 12px;min-height:130px}.homeCard .homeIc,.homeCard .homeIc svg{width:52px;height:52px}}
 @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+/* ---- სეპტიკები: სწრაფი შეყვანა (ტელეფონისთვის) ---- */
+.spBigBtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:4px 0 6px}
+.spBigBtn{padding:16px 10px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:18px;font-weight:700;cursor:pointer;text-align:center;color:var(--txt-2);font-family:inherit}
+.spBigBtn.on{background:var(--seal,#186090);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.spStepper{display:flex;gap:10px;align-items:stretch}
+.spStepper input{flex:1;text-align:center;font-size:30px;font-weight:800;height:64px;min-width:0}
+.spStepBtn{width:76px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:34px;font-weight:700;cursor:pointer;line-height:1;font-family:inherit}
+.spStepBtn:active,.spBigBtn:active{transform:scale(.96)}
+.spQuick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.spQuick button{min-width:52px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
+details.spMore{margin-top:12px;border:1px dashed var(--line);border-radius:10px;padding:6px 12px}
+details.spMore summary{cursor:pointer;font-weight:600;color:#555;padding:8px 0}
+.spSerPrev{font-size:17px;font-weight:700;padding:10px 12px;border-radius:10px;background:#f2f4f6;color:#222;min-height:20px}
+.spSerPrev:empty{display:none}
+@media(max-width:640px){
+  #v-spprod .row:not(.spKeep),#v-spdisp .row:not(.spKeep){flex-direction:column;align-items:stretch}
+  #v-spprod .row:not(.spKeep)>div,#v-spdisp .row:not(.spKeep)>div{max-width:none !important;flex:none !important;width:100%}
+  #v-spprod select,#v-spprod input:not([type=checkbox]):not([type=number]),#v-spdisp select,#v-spdisp input:not([type=checkbox]):not([type=number]){width:100%}
+  #v-spprod input:not([type=checkbox]),#v-spprod select,#v-spdisp input:not([type=checkbox]),#v-spdisp select{font-size:17px;min-height:52px}
+  #v-spprod .spStepper input,#v-spdisp .spStepper input{font-size:32px;height:68px}
+  #v-spprod .btn,#v-spdisp .btn{min-height:52px;font-size:17px}
+  #v-spdisp .spKeep{flex-wrap:nowrap}
+  #v-spdisp .spKeep .grow{flex:1 1 0;min-width:0}
+  #v-spdisp .spKeep .btn{white-space:nowrap;flex:none}
+  #v-spprod .spChip{padding:13px 18px;font-size:16px}
+  #spPSave,#spDSave{width:100%;height:62px;font-size:21px;border-radius:14px}
+  .spSticky{position:sticky;bottom:0;z-index:6;padding:10px 0 12px;margin:14px 0 0 !important;background:linear-gradient(to top,#fff 75%,rgba(255,255,255,0))}
+  .spSticky .btn{flex:1}
+  #v-spprod h2.sec,#v-spdisp h2.sec{font-size:20px;margin-bottom:10px}
+  #v-spprod .card,#v-spdisp .card{padding:14px 12px}
+}
+
 .mini-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .mini-list .mi{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:13px}
 .mini-list .mi .grow{flex:1}
@@ -1632,27 +1664,29 @@ section:not(.menuMode) > .appGridL{display:none}
       <h2 class="sec">🛢️ სეპტიკები — წარმოება</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
-        <div class="row" style="margin-bottom:14px">
+        <div class="row spKeep" style="margin-bottom:14px">
           <button class="btn" type="button" id="spModeProd">წარმოება</button>
           <button class="btn ghost" type="button" id="spModeDef">დეფექტური</button>
         </div>
-        <div class="row" style="align-items:flex-start">
-          <div style="max-width:180px"><label class="f">თარიღი</label><input type="date" id="spPDate"></div>
-          <div class="grow"><label class="f">პროდუქცია</label><select id="spPProduct"></select></div>
-          <div style="max-width:140px"><label class="f">რაოდენობა</label><input type="number" id="spPQty" min="1" step="1" inputmode="numeric" value="1"></div>
-        </div>
+        <label class="f">პროდუქცია</label>
+        <div id="spPProdBtns" class="spBigBtns"></div>
+        <select id="spPProduct" style="display:none"></select>
+        <label class="f" style="margin-top:12px">რაოდენობა</label>
+        <div class="spStepper"><button type="button" class="spStepBtn" onclick="spStep('spPQty',-1)">−</button><input type="number" id="spPQty" min="1" step="1" inputmode="numeric" value="1"><button type="button" class="spStepBtn" onclick="spStep('spPQty',1)">+</button></div>
+        <div class="spQuick"><button type="button" onclick="spSetQty('spPQty',1)">1</button><button type="button" onclick="spSetQty('spPQty',2)">2</button><button type="button" onclick="spSetQty('spPQty',3)">3</button><button type="button" onclick="spSetQty('spPQty',4)">4</button><button type="button" onclick="spSetQty('spPQty',5)">5</button><button type="button" onclick="spSetQty('spPQty',8)">8</button><button type="button" onclick="spSetQty('spPQty',10)">10</button><button type="button" onclick="spSetQty('spPQty',12)">12</button><button type="button" onclick="spSetQty('spPQty',15)">15</button><button type="button" onclick="spSetQty('spPQty',20)">20</button></div>
+        <div style="max-width:220px;margin-top:12px"><label class="f">თარიღი</label><input type="date" id="spPDate"></div>
         <div class="row" style="align-items:flex-start;margin-top:10px">
           <div class="grow" id="spGroupBox"><label class="f">ჯგუფი</label><select id="spPGroup"></select></div>
           <div class="grow hidden" id="spReasonBox"><label class="f">დეფექტის მიზეზი</label><input type="text" id="spPReason" placeholder="არასავალდებულო"></div>
           <div class="grow"><label class="f">შენიშვნა</label><input type="text" id="spPNote" placeholder="არასავალდებულო"></div>
         </div>
-        <div id="spSerBox" style="margin-top:10px"><div class="row" style="align-items:flex-start"><div style="max-width:200px"><label class="f">საწყისი №</label><input type="text" id="spPStart" inputmode="numeric" placeholder="ავტომატური"></div><div class="grow"><label class="f">გამოტოვებული ნომრები</label><input type="text" id="spPSkip" placeholder="მაგ. 1975, 1980 (არასავალდებულო)"></div></div><div id="spPSerPrev" class="note mono" style="margin-top:6px"></div></div>
+        <div id="spSerBox" style="margin-top:12px"><div id="spPSerPrev" class="spSerPrev"></div><details class="spMore"><summary>✎ ნომრის შეცვლა ან გამოტოვება</summary><div class="row" style="align-items:flex-start;margin-top:8px"><div style="max-width:200px"><label class="f">საწყისი №</label><input type="text" id="spPStart" inputmode="numeric" placeholder="ავტომატური"></div><div class="grow"><label class="f">გამოტოვებული ნომრები</label><input type="text" id="spPSkip" placeholder="მაგ. 1975, 1980 (არასავალდებულო)"></div></div></details></div>
         <div id="spWkBox" class="hidden" style="margin-top:14px">
           <label class="f">ვინ მუშაობდა დღეს <span id="spWkCount"></span></label>
           <div id="spWkChips" class="spChips"></div>
           <div id="spWkPreview" class="note mono"></div>
         </div>
-        <div class="row" style="margin-top:14px"><button class="btn" type="button" id="spPSave">შენახვა</button></div>
+        <div class="row spSticky" style="margin-top:14px"><button class="btn" type="button" id="spPSave">✓ შენახვა</button></div>
         <div id="spPMsg" class="msg hidden"></div>
       </div>
       <div class="card"><h3>ბოლო ჩანაწერები</h3><div id="spPRecent"></div></div>
@@ -1662,16 +1696,18 @@ section:not(.menuMode) > .appGridL{display:none}
       <h2 class="sec">🛢️ სეპტიკები — გაცემა</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
-        <div class="row" style="align-items:flex-start">
-          <div style="max-width:180px"><label class="f">თარიღი</label><input type="date" id="spDDate"></div>
-          <div class="grow"><label class="f">პროდუქცია</label><select id="spDProduct" onchange="spDSel=[];spRenderPicker()"></select></div>
-          <div style="max-width:140px"><label class="f">რაოდენობა</label><input type="number" id="spDQty" min="1" step="1" inputmode="numeric" value="1" oninput="spRenderPicker()"></div>
-        </div>
-        <div class="row" style="align-items:flex-end;margin-top:10px">
+        <label class="f">პროდუქცია</label>
+        <div id="spDProdBtns" class="spBigBtns"></div>
+        <select id="spDProduct" style="display:none" onchange="spDSel=[];spRenderPicker()"></select>
+        <label class="f" style="margin-top:12px">რაოდენობა</label>
+        <div class="spStepper"><button type="button" class="spStepBtn" onclick="spStep('spDQty',-1)">−</button><input type="number" id="spDQty" min="1" step="1" inputmode="numeric" value="1" oninput="spRenderPicker()"><button type="button" class="spStepBtn" onclick="spStep('spDQty',1)">+</button></div>
+        <div class="spQuick"><button type="button" onclick="spSetQty('spDQty',1)">1</button><button type="button" onclick="spSetQty('spDQty',2)">2</button><button type="button" onclick="spSetQty('spDQty',3)">3</button><button type="button" onclick="spSetQty('spDQty',4)">4</button><button type="button" onclick="spSetQty('spDQty',5)">5</button><button type="button" onclick="spSetQty('spDQty',6)">6</button><button type="button" onclick="spSetQty('spDQty',8)">8</button><button type="button" onclick="spSetQty('spDQty',10)">10</button></div>
+        <div style="max-width:220px;margin-top:12px"><label class="f">თარიღი</label><input type="date" id="spDDate"></div>
+        <div class="row spKeep" style="align-items:flex-end;margin-top:12px">
           <div class="grow"><label class="f">მიმღები / კლიენტი</label><select id="spCliPick"></select></div>
           <button class="btn ghost" type="button" id="spCliAdd">➕ ახალი</button>
         </div>
-        <div class="row" style="align-items:flex-end;margin-top:10px">
+        <div class="row spKeep" style="align-items:flex-end;margin-top:10px">
           <div class="grow"><label class="f">მძღოლი</label><select id="spDrvPick"></select></div>
           <button class="btn ghost" type="button" id="spDrvAdd">➕ ახალი</button>
         </div>
@@ -1679,11 +1715,10 @@ section:not(.menuMode) > .appGridL{display:none}
           <input type="text" id="spClient"><input type="text" id="spCliCode"><input type="text" id="spCliAddr"><input type="text" id="spCliPhone">
           <input type="text" id="spTaker"><input type="text" id="spCar"><input type="text" id="spPid"><input type="text" id="spDPhone">
         </div>
-        <div style="margin-top:10px"><label class="f">შენიშვნა</label><input type="text" id="spDNote" placeholder="არასავალდებულო"></div>
-        <div id="spDPickBox" style="margin-top:10px"><label class="f">თავისუფალი ნომრები (მონიშნე გასაცემი)</label><div id="spDPicker" class="spChips"></div><div class="row" style="align-items:center;margin-top:8px"><button class="btn ghost sm" type="button" onclick="spPickAuto()">ავტომატურად პირველი თავისუფალი</button><span id="spDPickInfo" class="note mono" style="margin:0 0 0 8px"></span></div></div>
-        <div style="margin-top:10px"><label class="f">სეპტიკის ნომრები (მძიმით, არასავალდებულო)</label><input type="text" id="spDSerials" placeholder="მაგ. 1045, 1046 — შეგიძლია მერე დაამატო"></div>
+        <div id="spDPickBox" style="margin-top:10px"><label class="f">თავისუფალი ნომრები (მონიშნე გასაცემი)</label><div id="spDPicker" class="spChips"></div><div class="row" style="align-items:center;margin-top:8px"><button class="btn" type="button" onclick="spPickAuto()" style="min-height:48px">⚡ ავტომატურად პირველი თავისუფალი</button><span id="spDPickInfo" class="note mono" style="margin:0 0 0 8px"></span></div></div>
+        <details class="spMore"><summary>✎ ხელით ნომერი / შენიშვნა</summary><div style="margin-top:8px"><label class="f">სეპტიკის ნომრები (მძიმით, არასავალდებულო)</label><input type="text" id="spDSerials" placeholder="მაგ. 1045, 1046 — შეგიძლია მერე დაამატო"></div><div style="margin-top:10px"><label class="f">შენიშვნა</label><input type="text" id="spDNote" placeholder="არასავალდებულო"></div></details>
         <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700;color:#7a3b00"><input type="checkbox" id="spDRet" style="width:20px;height:20px"> ↩ ეს არის დაბრუნება (შპს აბრუნებს სეპტიკს)</label>
-        <div class="row" style="margin-top:14px"><button class="btn" type="button" id="spDSave">გაცემის შენახვა</button></div>
+        <div class="row spSticky" style="margin-top:14px"><button class="btn" type="button" id="spDSave">✓ გაცემის შენახვა</button></div>
         <div id="spDMsg" class="msg hidden"></div>
       </div>
       <div class="card"><h3>ბოლო გაცემები</h3><div id="spDRecent"></div></div>
@@ -2397,6 +2432,7 @@ function selectGroup(g){
   });
   $("#v-home").classList.add("hidden");
   $("#nav").classList.remove("hidden");
+  if(g==="septik"&&isMob()&&me&&(me.role==="septik_prod"||me.role==="septik_disp")){ go(me.role==="septik_prod"?"spprod":"spdisp"); return; }
   if(isMob() && views.length>1){ showMenu(g); return; }
   if(views.length) go(views[0].dataset.v);
   if(isMob() && g==="beton") showMenu(g);
@@ -7091,7 +7127,7 @@ function spStock(){
 
 function spRefresh(){
   if(!me) return;
-  spFillSelects(); spRenderWorkers(); spRenderRecent(); spRenderStock(); spRenderHist(); spRenderSettings(); spRenderPay(); spRenderMat(); spFillOrd(); spRenderPlan(); spRenderInst(); spClrCount(); spRenderPicker(); spRenderSerials(); spSerPreview();
+  spFillSelects(); spRenderWorkers(); spRenderRecent(); spRenderStock(); spRenderHist(); spRenderSettings(); spRenderPay(); spRenderMat(); spFillOrd(); spRenderPlan(); spRenderInst(); spClrCount(); spRenderPicker(); spRenderSerials(); spSerPreview(); spRenderProdBtns();
   if(typeof dashGroup!=="undefined"&&dashGroup==="septik"&&me.role==="director") renderDash("septik");
 }
 function spRender(v){
@@ -7395,7 +7431,7 @@ async function spSaveProd(){
       upd["septik/matledger/"+lk]={materialId:pr.materialId,type:"out",qty:Math.round(num(pr.materialPerUnit)*qty*1000)/1000,date:date,note:"ავტომატური ხარჯვა: "+pr.name,ref:ek,by:me.uid,at:TS};
     }
     await db.ref().update(upd);
-    show(msg,"შენახულია: "+rec.productName+" × "+qty+(plan&&plan.nums.length?" · 🛢️ "+spCompact(plan.nums):""),"ok");
+    show(msg,"შენახულია: "+rec.productName+" × "+qty+(plan&&plan.nums.length?" · 🛢️ "+spCompact(plan.nums):""),"ok"); spFlash(msg);
     $("#spPQty").value="1"; $("#spPNote").value=""; $("#spPReason").value=""; $("#spPStart").value=""; $("#spPSkip").value="";
   }catch(e){ show(msg,_permMsg(e),"err"); }
   finally{ b.disabled=false; }
@@ -7422,7 +7458,7 @@ async function spSaveDisp(){
     const upd={}, ek=db.ref("septik/entries").push().key; upd["septik/entries/"+ek]=rec;
     if(!isRet){ const cl=spClaimSerials(serials,spDSel,pid,cid,rec.client,ek,upd); if(cl.bad.length){ show(msg,"ეს ნომრები ვერ გაიცემა: "+cl.bad.join(", "),"err"); return; } if(cl.n>qty){ show(msg,"ნომრები მეტია რაოდენობაზე.","err"); return; } }
     await db.ref().update(upd);
-    show(msg,(isRet?"დაბრუნება შენახულია: ":"გაცემა შენახულია: ")+rec.productName+" × "+qty,"ok"); if($("#spDRet")) $("#spDRet").checked=false;
+    show(msg,(isRet?"დაბრუნება შენახულია: ":"გაცემა შენახულია: ")+rec.productName+" × "+qty,"ok"); spFlash(msg); if($("#spDRet")) $("#spDRet").checked=false;
     $("#spDQty").value="1"; $("#spDNote").value=""; $("#spDSerials").value=""; spDSel=[]; spRenderPicker();
   }catch(e){ show(msg,_permMsg(e),"err"); }
   finally{ b.disabled=false; }
@@ -7769,6 +7805,20 @@ window.spHistExcel=()=>{
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"ისტორია");
   XLSX.writeFile(wb,"septikebi-istoria-"+todayISO()+".xlsx");
 };
+
+
+/* ---- სწრაფი შეყვანა: ღილაკები, +/−, ფლეში ---- */
+window.spStep=(id,d)=>{ const el=$("#"+id); if(!el) return; const v=Math.max(1,(parseInt(el.value,10)||0)+d); el.value=v; el.dispatchEvent(new Event("input",{bubbles:true})); };
+window.spSetQty=(id,n)=>{ const el=$("#"+id); if(!el) return; el.value=n; el.dispatchEvent(new Event("input",{bubbles:true})); };
+window.spPickProd=(selId,val)=>{ const el=$("#"+selId); if(!el) return; el.value=val; el.dispatchEvent(new Event("change",{bubbles:true})); spRenderProdBtns(); };
+function spRenderProdBtns(){
+  [["spPProduct","spPProdBtns"],["spDProduct","spDProdBtns"]].forEach(([sid,bid])=>{
+    const sel=$("#"+sid), box=$("#"+bid); if(!sel||!box) return;
+    const opts=Array.from(sel.options);
+    box.innerHTML=opts.length?opts.map(o=>`<button type="button" class="spBigBtn${o.value===sel.value?" on":""}" onclick="spPickProd('${sid}','${esc(o.value)}')">${esc(o.textContent)}</button>`).join(""):'<span class="note">პროდუქცია ჯერ არ არის დამატებული (პარამეტრებში)</span>';
+  });
+}
+function spFlash(el){ try{ if(el) el.scrollIntoView({block:"center",behavior:"smooth"}); if(navigator.vibrate) navigator.vibrate(60); }catch(_){} }
 
 /* ---- ეტაპი 6: სკანირებული დოკუმენტები (ადმინი ტვირთავს, ადმინი/ტანაადმინი/დირექტორი ხედავს) ---- */
 let spDocsMeta=[];
