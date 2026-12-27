@@ -1645,6 +1645,7 @@ section:not(.menuMode) > .appGridL{display:none}
           <div class="grow hidden" id="spReasonBox"><label class="f">დეფექტის მიზეზი</label><input type="text" id="spPReason" placeholder="არასავალდებულო"></div>
           <div class="grow"><label class="f">შენიშვნა</label><input type="text" id="spPNote" placeholder="არასავალდებულო"></div>
         </div>
+        <div id="spSerBox" style="margin-top:10px"><div class="row" style="align-items:flex-start"><div style="max-width:200px"><label class="f">საწყისი №</label><input type="text" id="spPStart" inputmode="numeric" placeholder="ავტომატური"></div><div class="grow"><label class="f">გამოტოვებული ნომრები</label><input type="text" id="spPSkip" placeholder="მაგ. 1975, 1980 (არასავალდებულო)"></div></div><div id="spPSerPrev" class="note mono" style="margin-top:6px"></div></div>
         <div id="spWkBox" class="hidden" style="margin-top:14px">
           <label class="f">ვინ მუშაობდა დღეს <span id="spWkCount"></span></label>
           <div id="spWkChips" class="spChips"></div>
@@ -1662,8 +1663,8 @@ section:not(.menuMode) > .appGridL{display:none}
       <div class="card">
         <div class="row" style="align-items:flex-start">
           <div style="max-width:180px"><label class="f">თარიღი</label><input type="date" id="spDDate"></div>
-          <div class="grow"><label class="f">პროდუქცია</label><select id="spDProduct"></select></div>
-          <div style="max-width:140px"><label class="f">რაოდენობა</label><input type="number" id="spDQty" min="1" step="1" inputmode="numeric" value="1"></div>
+          <div class="grow"><label class="f">პროდუქცია</label><select id="spDProduct" onchange="spDSel=[];spRenderPicker()"></select></div>
+          <div style="max-width:140px"><label class="f">რაოდენობა</label><input type="number" id="spDQty" min="1" step="1" inputmode="numeric" value="1" oninput="spRenderPicker()"></div>
         </div>
         <div class="row" style="align-items:flex-end;margin-top:10px">
           <div class="grow"><label class="f">მიმღები / კლიენტი</label><select id="spCliPick"></select></div>
@@ -1678,6 +1679,7 @@ section:not(.menuMode) > .appGridL{display:none}
           <input type="text" id="spTaker"><input type="text" id="spCar"><input type="text" id="spPid"><input type="text" id="spDPhone">
         </div>
         <div style="margin-top:10px"><label class="f">შენიშვნა</label><input type="text" id="spDNote" placeholder="არასავალდებულო"></div>
+        <div id="spDPickBox" style="margin-top:10px"><label class="f">თავისუფალი ნომრები (მონიშნე გასაცემი)</label><div id="spDPicker" class="spChips"></div><div class="row" style="align-items:center;margin-top:8px"><button class="btn ghost sm" type="button" onclick="spPickAuto()">ავტომატურად პირველი თავისუფალი</button><span id="spDPickInfo" class="note mono" style="margin:0 0 0 8px"></span></div></div>
         <div style="margin-top:10px"><label class="f">სეპტიკის ნომრები (მძიმით, არასავალდებულო)</label><input type="text" id="spDSerials" placeholder="მაგ. 1045, 1046 — შეგიძლია მერე დაამატო"></div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700;color:#7a3b00"><input type="checkbox" id="spDRet" style="width:20px;height:20px"> ↩ ეს არის დაბრუნება (შპს აბრუნებს სეპტიკს)</label>
         <div class="row" style="margin-top:14px"><button class="btn" type="button" id="spDSave">გაცემის შენახვა</button></div>
@@ -1695,6 +1697,13 @@ section:not(.menuMode) > .appGridL{display:none}
         <div class="tbl-wrap" style="border:none"><table>
           <thead><tr><th>პროდუქცია</th><th class="num">დამზადებული</th><th class="num">გაცემული</th><th class="num">ნაშთი</th><th class="num">დეფექტური</th></tr></thead>
           <tbody id="spStockRows"></tbody></table></div>
+      </div>
+      <div class="card" id="spSerCard">
+        <h3>სეპტიკების ნომრები</h3>
+        <p class="note" style="margin:0 0 8px">მწვანე — გაცემულია, თეთრი — საწყობშია, გადახაზული — გამოტოვებულია. მწვანეზე დაჭერით ჩანს ვისზეა.</p>
+        <input type="text" id="spSerQ" placeholder="🔎 ნომერი ან კლიენტი" oninput="spSerQ=this.value;spRenderSerials()" style="margin-bottom:8px">
+        <div id="spSerInfo" class="note" style="min-height:18px;font-weight:700"></div>
+        <div id="spSerBox2"></div>
       </div>
       <div class="card">
         <h3>ჟურნალი</h3>
@@ -7062,7 +7071,7 @@ function spStock(){
 
 function spRefresh(){
   if(!me) return;
-  spFillSelects(); spRenderWorkers(); spRenderRecent(); spRenderStock(); spRenderHist(); spRenderSettings(); spRenderPay(); spRenderMat(); spFillOrd(); spRenderPlan(); spRenderInst(); spClrCount();
+  spFillSelects(); spRenderWorkers(); spRenderRecent(); spRenderStock(); spRenderHist(); spRenderSettings(); spRenderPay(); spRenderMat(); spFillOrd(); spRenderPlan(); spRenderInst(); spClrCount(); spRenderPicker(); spRenderSerials(); spSerPreview();
   if(typeof dashGroup!=="undefined"&&dashGroup==="septik"&&me.role==="director") renderDash("septik");
 }
 function spRender(v){
@@ -7095,6 +7104,7 @@ function spSetMode(m){
   const rb=$("#spReasonBox"); if(rb) rb.classList.toggle("hidden",m!=="defect");
   spRenderWorkers();
   const gb=$("#spGroupBox"); if(gb) gb.classList.toggle("hidden",!spGroupIds().length||m==="defect");
+  const sb=$("#spSerBox"); if(sb) sb.classList.toggle("hidden",m==="defect"); spSerPreview();
 }
 function spCurRate(){ const id=$("#spPProduct")&&$("#spPProduct").value; return id&&spProducts[id]?num(spProducts[id].rate):0; }
 function spRenderWorkers(){
@@ -7119,7 +7129,7 @@ function spRowHtml(e,withActions){
   let det="";
   if(e.type==="dispatch"){ det=[e.client,e.taker,e.car].filter(Boolean).map(esc).join(" · "); const sr=spSerialsOf(e.id); if(sr.length) det+=(det?" · ":"")+"<b>№"+sr.map(esc).join(", ")+"</b>"; }
   else if(e.type==="defect") det=esc(e.reason||"");
-  else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; }
+  else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; const ps=e.type==="production"?spProducedSerials(e.id):[]; if(ps.length) det+=(det?" · ":"")+"<b>№"+esc(spCompact(ps))+"</b>"; }
   if(e.note) det+=(det?" · ":"")+esc(e.note);
   if(e.type==="production"&&e.groupId&&spGroups[e.groupId]) det=`<span class="chip" style="background:#e8eef2;color:#186090">${esc(spGroups[e.groupId].name)}</span> `+det;
   const serBtn=withActions&&e.type==="dispatch"&&spCanDisp()?`<button class="btn ghost sm" title="სერიული ნომრის დამატება" onclick="spAddSerials('${e.id}')">№</button> `:"";
@@ -7144,6 +7154,7 @@ function spCardHtml(e,withActions){
     let gp=["#fff",C.bd], gl="";
     if(e.groupId&&spGroups[e.groupId]){ const gi=Object.keys(spGroups).indexOf(e.groupId); const c=GP[(gi<0?0:gi)%GP.length]; gp=[c[0],c[1]]; gl=`<span style="display:inline-block;background:${c[1]};color:#fff;font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;margin:0 8px 3px 0">${esc(spGroups[e.groupId].name)}</span>`; }
     mid=gl+(wn.length?wn.map(x=>chip(esc(x),gp[0],gp[1],"#222")).join(""):'<span style="color:#b3261e;font-weight:600">მუშები არ არის მონიშნული</span>');
+    const ps=spProducedSerials(e.id); if(ps.length) mid+=chip("№ "+spCompact(ps),"#fff3b0","#b58105","#5c4300");
   }
   if(e.note) mid+=`<div style="margin-top:4px;font-size:13.5px;color:#444">📝 ${esc(e.note)}</div>`;
   const serBtn=withActions&&e.type==="dispatch"&&spCanDisp()?`<button class="btn ghost sm" title="სერიული ნომრის დამატება" onclick="spAddSerials('${e.id}')">№</button> `:"";
@@ -7305,6 +7316,7 @@ window.spEdit=async id=>{
     if(!date){ show(msg,"აირჩიე თარიღი.","err"); return; }
     if(!(n>0)){ show(msg,"რაოდენობა უნდა იყოს დადებითი მთელი რიცხვი.","err"); return; }
     if(num(e.rate)>0&&!w.length&&!confirm("მუშები არ არის მონიშნული — ეს ცალები ხელფასში არ ჩაითვლება. მაინც შევინახო?")) return;
+    if(n!==num(e.qty)&&spUnitList().some(u=>u.producedEntryId===id)){ show(msg,"ნომრიანი წარმოების რაოდენობას ვერ შეცვლი — წაშალე ჩანაწერი და თავიდან ჩაწერე.","err"); return; }
     const mo=String(e.date).slice(0,7), mn=date.slice(0,7);
     if(spClosed[mo]||spClosed[mn]){ show(msg,"ეს თვე დახურულია — ჯერ გახსენი თვე ხელფასების განყოფილებაში.","err"); return; }
     const p="septik/entries/"+id+"/", upd={};
@@ -7321,7 +7333,9 @@ window.spDel=async id=>{
   if(!confirm("წაიშალოს ჩანაწერი: "+(spTypeLabel[e.type]||"")+", "+spPName(e)+" × "+fmt(num(e.qty))+" ("+geoDate(e.date)+")?")) return;
   if(e.type==="production"&&spClosed[String(e.date).slice(0,7)]){ alert("ეს თვე დახურულია — ჯერ გახსენი თვე ხელფასების განყოფილებაში."); return; }
   const upd={}; upd["septik/entries/"+id]=null;
-  if(e.type==="dispatch"){ const us=spUnitList().filter(u=>u.dispatchEntryId===id); if(us.some(u=>u.status==="installed")){ alert("ამ გაცემის სეპტიკებზე ჩაფლვა უკვე დადასტურებულია — ჯერ გააუქმე დადასტურება (ჩაფლვა ეკრანზე)."); return; } us.forEach(u=>{ upd["septik/units/"+u.id]=null; }); }
+  if(e.type==="production"){ const pu=spUnitList().filter(u=>u.producedEntryId===id); if(pu.some(u=>spUsed(u))){ alert("ამ წარმოების ზოგი ნომერი უკვე გაცემულია — ჯერ წაშალე შესაბამისი გაცემა."); return; } pu.forEach(u=>{ upd["septik/units/"+u.id]=null; }); }
+  if(e.type==="dispatch"){ const us=spUnitList().filter(u=>u.dispatchEntryId===id); if(us.some(u=>u.status==="installed")){ alert("ამ გაცემის სეპტიკებზე ჩაფლვა უკვე დადასტურებულია — ჯერ გააუქმე დადასტურება (ჩაფლვა ეკრანზე)."); return; }
+    us.forEach(u=>{ if(u.producedEntryId){ const p="septik/units/"+u.id+"/"; upd[p+"status"]="available"; upd[p+"dispatchEntryId"]=null; upd[p+"clientId"]=null; upd[p+"client"]=null; upd[p+"dispatchedAt"]=null; } else upd["septik/units/"+u.id]=null; }); }
   Object.keys(spLedger).filter(k=>spLedger[k].ref===id).forEach(k=>{ upd["septik/matledger/"+k]=null; });
   try{ await db.ref().update(upd); }catch(err){ alert("ვერ წაიშალა: "+(err.code||err.message)); }
 };
@@ -7345,17 +7359,23 @@ async function spSaveProd(){
     }
   }
   if(spMode==="production"&&spClosed[date.slice(0,7)]){ show(msg,"ეს თვე დახურულია — წარმოების დამატება შეუძლებელია.","err"); return; }
+  let plan=null;
+  if(spMode==="production"){ plan=spPlanSerials(qty,$("#spPStart").value,$("#spPSkip").value); if(plan.err){ show(msg,plan.err,"err"); return; } }
   const b=$("#spPSave"); b.disabled=true;
   try{
     const upd={}, ek=db.ref("septik/entries").push().key; upd["septik/entries/"+ek]=rec;
+    if(plan){
+      plan.nums.forEach(n=>{ const uk=db.ref("septik/units").push().key; upd["septik/units/"+uk]={serial:spPad(n),productId:pid,status:"available",producedEntryId:ek,producedAt:TS,by:me.uid}; });
+      plan.skipped.forEach(n=>{ const uk=db.ref("septik/units").push().key; upd["septik/units/"+uk]={serial:spPad(n),productId:pid,status:"skipped",producedEntryId:ek,producedAt:TS,by:me.uid}; });
+    }
     const pr=spProducts[pid];
     if(pr.materialId&&num(pr.materialPerUnit)>0&&spMats[pr.materialId]){
       const lk=db.ref("septik/matledger").push().key;
       upd["septik/matledger/"+lk]={materialId:pr.materialId,type:"out",qty:Math.round(num(pr.materialPerUnit)*qty*1000)/1000,date:date,note:"ავტომატური ხარჯვა: "+pr.name,ref:ek,by:me.uid,at:TS};
     }
     await db.ref().update(upd);
-    show(msg,"შენახულია: "+rec.productName+" × "+qty,"ok");
-    $("#spPQty").value="1"; $("#spPNote").value=""; $("#spPReason").value="";
+    show(msg,"შენახულია: "+rec.productName+" × "+qty+(plan&&plan.nums.length?" · № "+spCompact(plan.nums):""),"ok");
+    $("#spPQty").value="1"; $("#spPNote").value=""; $("#spPReason").value=""; $("#spPStart").value=""; $("#spPSkip").value="";
   }catch(e){ show(msg,_permMsg(e),"err"); }
   finally{ b.disabled=false; }
 }
@@ -7374,15 +7394,15 @@ async function spSaveDisp(){
   if(did&&drivers[did]){ const p=drvParts(drivers[did]); rec.driverId=did; rec.taker=drvFull(drivers[did]); rec.car=p.plate; }
   const serials=spParseSerials($("#spDSerials").value);
   if(isRet && serials.length) rec.serials=serials.join(", ");
-  if(serials.length>qty){ show(msg,"ნომრები ("+serials.length+") მეტია რაოდენობაზე ("+qty+").","err"); return; }
-  const bad=isRet?[]:spSerialConflict(serials); if(bad.length){ show(msg,"ეს ნომრები უკვე გამოყენებულია: "+bad.join(", "),"err"); return; }
+  if(isRet&&serials.length>qty){ show(msg,"ნომრები ("+serials.length+") მეტია რაოდენობაზე ("+qty+").","err"); return; }
+  if(!isRet&&(serials.length+spDSel.length)>qty){ show(msg,"ნომრები ("+(serials.length+spDSel.length)+") მეტია რაოდენობაზე ("+qty+").","err"); return; }
   const b=$("#spDSave"); b.disabled=true;
   try{
     const upd={}, ek=db.ref("septik/entries").push().key; upd["septik/entries/"+ek]=rec;
-    if(!isRet) serials.forEach(s=>{ const uk=db.ref("septik/units").push().key; upd["septik/units/"+uk]={serial:s,productId:pid,status:"dispatched",clientId:cid,client:rec.client,dispatchEntryId:ek,dispatchedAt:TS,by:me.uid}; });
+    if(!isRet){ const cl=spClaimSerials(serials,spDSel,pid,cid,rec.client,ek,upd); if(cl.bad.length){ show(msg,"ეს ნომრები ვერ გაიცემა: "+cl.bad.join(", "),"err"); return; } if(cl.n>qty){ show(msg,"ნომრები მეტია რაოდენობაზე.","err"); return; } }
     await db.ref().update(upd);
     show(msg,(isRet?"დაბრუნება შენახულია: ":"გაცემა შენახულია: ")+rec.productName+" × "+qty,"ok"); if($("#spDRet")) $("#spDRet").checked=false;
-    $("#spDQty").value="1"; $("#spDNote").value=""; $("#spDSerials").value="";
+    $("#spDQty").value="1"; $("#spDNote").value=""; $("#spDSerials").value=""; spDSel=[]; spRenderPicker();
   }catch(e){ show(msg,_permMsg(e),"err"); }
   finally{ b.disabled=false; }
 }
@@ -7672,6 +7692,99 @@ const SP_MS=["იან","თებ","მარ","აპრ","მაი","ივ
 function spWeekLabel(ws){ const a=new Date(ws+"T00:00:00"), b=new Date(a); b.setDate(a.getDate()+6); const f=d=>d.getDate()+" "+SP_MS[d.getMonth()]; return f(a)+" – "+f(b)+(ws===spD2S(spMonday(new Date()))?" (მიმდინარე)":""); }
 window.spWeekShift=n=>{ const d=new Date(spWeek+"T00:00:00"); d.setDate(d.getDate()+7*n); spWeek=spD2S(d); spRenderPlan(); };
 const spUnitList=()=>Object.keys(spUnits).map(id=>({id,...spUnits[id]}));
+/* ---- ეტაპი 5: ნომრების ავტომატური მინიჭება ---- */
+const spSerKey=s=>{ s=String(s==null?"":s).trim(); return /^\d+$/.test(s)?String(parseInt(s,10)):s; };
+const spPad=n=>String(n).padStart(4,"0");
+const spUsed=u=>u.status!=="available"&&u.status!=="skipped";
+const spUsedUnits=()=>spUnitList().filter(spUsed);
+function spFindUnit(s){ const k=spSerKey(s); return spUnitList().find(u=>spSerKey(u.serial)===k)||null; }
+function spMaxSerial(){ let m=0; spUnitList().forEach(u=>{ const t=String(u.serial); if(/^\d+$/.test(t)){ const n=parseInt(t,10); if(n>m) m=n; } }); return m; }
+function spCompact(arr){
+  const ns=arr.map(x=>/^\d+$/.test(String(x))?parseInt(x,10):null);
+  if(ns.some(x=>x===null)) return arr.join(", ");
+  ns.sort((a,b)=>a-b); const out=[]; let i=0;
+  while(i<ns.length){ let j=i; while(j+1<ns.length&&ns[j+1]===ns[j]+1) j++; out.push(j>i?spPad(ns[i])+"–"+spPad(ns[j]):spPad(ns[i])); i=j+1; }
+  return out.join(", ");
+}
+function spPlanSerials(qty,startStr,skipStr){
+  const skip=new Set(spParseSerials(skipStr).map(spSerKey));
+  const taken=new Set(spUnitList().map(u=>spSerKey(u.serial)));
+  const st=String(startStr||"").trim(); let start;
+  if(st){ if(!/^\d+$/.test(st)) return {err:"საწყისი ნომერი უნდა იყოს რიცხვი."}; start=parseInt(st,10); }
+  else { const m=spMaxSerial(); if(!m) return {err:"პირველად მიუთითე საწყისი ნომერი."}; start=m+1; }
+  const nums=[], skipped=[]; let n=start, g=0;
+  while(nums.length<qty&&g++<100000){
+    const k=String(n);
+    if(taken.has(k)){ if(st) return {err:"№"+spPad(n)+" უკვე არსებობს — მიუთითე სხვა საწყისი ან დატოვე ცარიელი."}; n++; continue; }
+    if(skip.has(k)){ skipped.push(n); n++; continue; }
+    nums.push(n); n++;
+  }
+  return {nums,skipped,start};
+}
+function spSerPreview(){
+  const el=$("#spPSerPrev"); if(!el) return;
+  if(spMode!=="production"){ el.textContent=""; return; }
+  const q=Math.round(num($("#spPQty").value)); if(!(q>0)){ el.textContent=""; return; }
+  const p=spPlanSerials(q,$("#spPStart").value,$("#spPSkip").value);
+  el.textContent=p.err?("⚠ "+p.err):("მიენიჭება: № "+spCompact(p.nums)+(p.skipped.length?" · გამოტოვებული: "+spCompact(p.skipped):""));
+}
+function spProducedSerials(entryId){ return spUnitList().filter(u=>u.producedEntryId===entryId&&u.status!=="skipped").map(u=>u.serial); }
+let spDSel=[], spPickAll=false;
+const spFreeUnits=pid=>spUnitList().filter(u=>u.status==="available"&&(!pid||u.productId===pid)).sort((a,b)=>spSerialCmp(a.serial,b.serial));
+window.spPickToggle=id=>{ const i=spDSel.indexOf(id); if(i>=0) spDSel.splice(i,1); else spDSel.push(id); spRenderPicker(); };
+window.spPickAuto=()=>{ const q=Math.round(num($("#spDQty").value)), need=q-spDSel.length; if(!(need>0)){ spRenderPicker(); return; } const pid=$("#spDProduct").value; spFreeUnits(pid).filter(u=>!spDSel.includes(u.id)).slice(0,need).forEach(u=>spDSel.push(u.id)); spRenderPicker(); };
+window.spPickMore=()=>{ spPickAll=!spPickAll; spRenderPicker(); };
+function spRenderPicker(){
+  const box=$("#spDPicker"); if(!box) return;
+  const pid=$("#spDProduct").value, free=spFreeUnits(pid);
+  spDSel=spDSel.filter(id=>spUnits[id]&&spUnits[id].status==="available"&&spUnits[id].productId===pid);
+  const lim=(free.length>60&&!spPickAll)?free.slice(0,60):free;
+  const sel=lim.concat(free.filter(u=>spDSel.includes(u.id)&&!lim.includes(u)));
+  box.innerHTML=(sel.map(u=>`<button type="button" class="spChip${spDSel.includes(u.id)?" on":""}" style="padding:6px 11px;font-size:13px" onclick="spPickToggle('${u.id}')">${esc(u.serial)}</button>`).join("")||'<span class="note">თავისუფალი ნომერი არ არის (ან ჩაწერე ხელით ქვემოთ)</span>')+(free.length>60?`<button type="button" class="spChip" style="padding:6px 11px;font-size:13px" onclick="spPickMore()">${spPickAll?"▲ ნაკლები":"▼ ყველა ("+free.length+")"}</button>`:"");
+  const q=Math.round(num($("#spDQty").value))||0;
+  const inf=$("#spDPickInfo"); if(inf) inf.textContent="თავისუფალია: "+free.length+" · არჩეულია: "+spDSel.length+" / "+q;
+}
+function spClaimSerials(list,sel,pid,cid,client,ek,upd){
+  const bad=[], claim=[], create=[];
+  sel.forEach(id=>{ const u=spUnits[id]; if(!u||u.status!=="available"||u.productId!==pid) bad.push((u&&u.serial)||id); else if(!claim.includes(id)) claim.push(id); });
+  list.forEach(s=>{ const u=spFindUnit(s);
+    if(!u){ if(!create.includes(s)) create.push(s); }
+    else if(u.status==="available"&&u.productId===pid){ if(!claim.includes(u.id)) claim.push(u.id); }
+    else bad.push(s+(u.status==="skipped"?" (გამოტოვებულია)":u.status==="available"?" (სხვა პროდუქციაა)":" (უკვე გაცემულია)")); });
+  if(bad.length) return {bad};
+  claim.forEach(id=>{ const p="septik/units/"+id+"/"; upd[p+"status"]="dispatched"; upd[p+"dispatchEntryId"]=ek; upd[p+"clientId"]=cid||""; upd[p+"client"]=client||""; upd[p+"dispatchedAt"]=TS; });
+  create.forEach(s=>{ const uk=db.ref("septik/units").push().key; upd["septik/units/"+uk]={serial:s,productId:pid,status:"dispatched",clientId:cid||"",client:client||"",dispatchEntryId:ek,dispatchedAt:TS,by:me.uid}; });
+  return {bad:[],n:claim.length+create.length};
+}
+let spSerOpen={}, spSerQ="";
+window.spSerOpenToggle=pid=>{ spSerOpen[pid]=!spSerOpen[pid]; spRenderSerials(); };
+window.spSerShow=id=>{ const u=spUnits[id], el=$("#spSerInfo"); if(!u||!el) return; el.textContent="№ "+u.serial+" — "+(u.status==="available"?"საწყობშია":u.status==="skipped"?"გამოტოვებულია":((u.client||"—")+(u.dispatchedAt?" · "+dstr(u.dispatchedAt):"")+(u.status==="installed"?" · ჩაფლულია":""))); };
+function spRenderSerials(){
+  const box=$("#spSerBox2"); if(!box) return;
+  const us=spUnitList();
+  if(!us.length){ box.innerHTML='<p class="note">ნომრები ჯერ არ არის. წარმოების ჩაწერისას ავტომატურად მიენიჭება.</p>'; return; }
+  const q=spSerQ.trim().toLowerCase(), by={};
+  us.forEach(u=>{ (by[u.productId||""]=by[u.productId||""]||[]).push(u); });
+  let h="";
+  Object.keys(by).forEach(pid=>{
+    const arr=by[pid].sort((a,b)=>spSerialCmp(a.serial,b.serial));
+    const fr=arr.filter(u=>u.status==="available").length, sk=arr.filter(u=>u.status==="skipped").length, ds=arr.length-fr-sk;
+    const open=spSerOpen[pid]||!!q;
+    const nm=spProducts[pid]?spProducts[pid].name:"სხვა";
+    h+=`<div style="border:1px solid var(--line);border-radius:8px;margin-bottom:8px"><div class="row" style="align-items:center;cursor:pointer;padding:10px 12px;margin:0" onclick="spSerOpenToggle('${esc(pid)}')"><div class="grow"><b>${esc(nm)}</b></div><span class="muted" style="font-family:var(--mono);font-size:12px">საწყობში ${fr} · გაცემული ${ds}${sk?" · გამოტოვ. "+sk:""}</span><span style="margin-left:10px">${open?"▲":"▼"}</span></div>`;
+    if(open){
+      let rows=arr; if(q) rows=rows.filter(u=>String(u.serial).toLowerCase().includes(q)||String(u.client||"").toLowerCase().includes(q));
+      const more=rows.length>400; if(more) rows=rows.slice(rows.length-400);
+      h+='<div class="spChips" style="padding:0 12px 12px">'+rows.map(u=>{
+        const st=u.status==="available"?"background:#fff;border:1.5px solid #9aa5ad;color:#222":u.status==="skipped"?"background:#eee;border:1.5px solid #ccc;color:#999;text-decoration:line-through":"background:#d7f3df;border:1.5px solid #2e9e5b;color:#14532d;font-weight:700";
+        return `<button type="button" class="spChip" style="padding:5px 10px;font-size:13px;${st}" onclick="spSerShow('${u.id}')">${esc(u.serial)}</button>`;
+      }).join("")+(more?'<span class="note">… ბოლო 400 ნომერი; დანარჩენისთვის გამოიყენე ძებნა</span>':"")+'</div>';
+    }
+    h+="</div>";
+  });
+  box.innerHTML=h;
+}
+
 const spSerialCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 function spParseSerials(t){ const out=[]; String(t||"").split(/[,\n;]+/).map(s=>s.trim()).filter(Boolean).forEach(s=>{ if(out.indexOf(s)<0) out.push(s); }); return out; }
 function spSerialsOf(entryId){ return spUnitList().filter(u=>u.dispatchEntryId===entryId).map(u=>u.serial).sort(spSerialCmp); }
@@ -7747,14 +7860,13 @@ window.spAddSerials=async entryId=>{
   const t=prompt("ჩაწერე ნომრები (მძიმით). დარჩა "+room+" ნომრის ადგილი:"); if(t===null) return;
   const list=spParseSerials(t); if(!list.length) return;
   if(list.length>room){ alert("ნომრები ("+list.length+") მეტია დარჩენილ ადგილზე ("+room+")."); return; }
-  const bad=spSerialConflict(list); if(bad.length){ alert("ეს ნომრები უკვე გამოყენებულია: "+bad.join(", ")); return; }
-  const upd={}; list.forEach(s=>{ const k=db.ref("septik/units").push().key; upd["septik/units/"+k]={serial:s,productId:e.productId,status:"dispatched",clientId:e.clientId||"",client:e.client||"",dispatchEntryId:entryId,dispatchedAt:TS,by:me.uid}; });
+  const upd={}, cl=spClaimSerials(list,[],e.productId,e.clientId,e.client,entryId,upd); if(cl.bad.length){ alert("ეს ნომრები ვერ გაიცემა: "+cl.bad.join(", ")); return; }
   try{ await db.ref().update(upd); }catch(err){ alert(_permMsg(err)); }
 };
 async function spInstSave(){
   const msg=$("#spInstMsg"); hide(msg); if(!spIsAdm()){ show(msg,"ამ მოქმედების უფლება არ გაქვს."); return; }
   const list=spParseSerials($("#spInstSerial").value); if(!list.length){ show(msg,"შეიყვანე სეპტიკის ნომერი."); return; }
-  const bySerial={}, dups={}; spUnitList().forEach(u=>{ const sk=String(u.serial); if(bySerial[sk]){ dups[sk]=1; } bySerial[sk]=u; });
+  const bySerial={}, dups={}; spUsedUnits().forEach(u=>{ const sk=String(u.serial); if(bySerial[sk]){ dups[sk]=1; } bySerial[sk]=u; });
   const upd={}, ok=[], bad=[], already=[];
   list.forEach(s=>{ const u=bySerial[s]; if(dups[s]) bad.push(s+" (მეორდება — დაადასტურე კომპანიის სიიდან)"); else if(!u) bad.push(s); else if(u.status==="installed") already.push(s); else { ok.push(s); upd["septik/units/"+u.id+"/status"]="installed"; upd["septik/units/"+u.id+"/installedAt"]=TS; upd["septik/units/"+u.id+"/installedBy"]=me.uid; } });
   if(ok.length){ try{ await db.ref().update(upd); }catch(e){ show(msg,_permMsg(e)); return; } $("#spInstSerial").value=""; }
@@ -7774,7 +7886,7 @@ function spRenderInst(){
   const box=$("#spInstList"); if(!box||!me||!spIsAdm()) return;
   const q=($("#spInstQ").value||"").trim().toLowerCase();
   const groups={};
-  spUnitList().forEach(u=>{ const k=u.clientId||("n:"+(u.client||"")); (groups[k]=groups[k]||{name:u.client||"—",units:[]}).units.push(u); });
+  spUsedUnits().forEach(u=>{ const k=u.clientId||("n:"+(u.client||"")); (groups[k]=groups[k]||{name:u.client||"—",units:[]}).units.push(u); });
   Object.keys(spEntries).forEach(id=>{ const e=spEntries[id]; if(e.type==="dispatch"){ const k=spEntryClient(e); (groups[k]=groups[k]||{name:e.client||"—",units:[]}); groups[k].disp=(groups[k].disp||0)+num(e.qty); } });
   Object.keys(groups).forEach(k=>{ if(clients[k]) groups[k].name=cliName(clients[k]); });
   Object.keys(spCliMeta).forEach(k=>{ if(num(spCliMeta[k].projectQty)>0&&!groups[k]&&clients[k]) groups[k]={name:cliName(clients[k]),units:[],disp:0}; });
@@ -8003,7 +8115,8 @@ function spInit(){
   $("#spModeProd").onclick=()=>spSetMode("production");
   $("#spModeDef").onclick=()=>spSetMode("defect");
   $("#spPProduct").onchange=spRenderWorkers;
-  $("#spPQty").oninput=spRenderWorkers;
+  $("#spPQty").oninput=()=>{ spRenderWorkers(); spSerPreview(); };
+  $("#spPStart").oninput=spSerPreview; $("#spPSkip").oninput=spSerPreview;
   $("#spPSave").onclick=spSaveProd;
   $("#spDSave").onclick=spSaveDisp;
   $("#spCliAdd").onclick=()=>openAddPop("client","sp");
@@ -8086,7 +8199,7 @@ function spDirDash(start){
     h+=(wait.length?'<h3 style="margin:6px 0 8px">⏳ ჯერ არ გასულა</h3>'+wait.map(e=>row(e,false)).join(""):"")+(done.length?'<h3 style="margin:14px 0 8px">✓ გავიდა</h3>'+done.map(e=>row(e,true)).join(""):"")+(all.length?"":'<div class="dashCard"><p class="note">ამ პერიოდში გაცემა არ არის (09.12.2026-მდე გაცემული ავტომატურად გასულად ითვლება).</p></div>');
   }
   else if(spDTab==="inst"){
-    const rs=spRetSerials(), us=spUnitList().filter(u=>!rs[String(u.serial)]), ins=us.filter(u=>u.status==="installed").length;
+    const rs=spRetSerials(), us=spUsedUnits().filter(u=>!rs[String(u.serial)]), ins=us.filter(u=>u.status==="installed").length;
     h+=`<div class="dashStats"><div class="dashStat"><div class="n">${us.length}</div><div class="l">ნომრით გაცემული</div></div><div class="dashStat"><div class="n">${ins}</div><div class="l">ჩაფლული</div></div><div class="dashStat"><div class="n">${us.length-ins}</div><div class="l">ჩასაფლავი</div></div></div>`;
     h+=`<input id="spDQ" type="text" placeholder="🔎 კომპანია ან ნომერი" value="${esc(spDQ)}" oninput="spDSearch(this.value)" style="margin-bottom:10px">`;
     const g={}; us.forEach(u=>{const k=u.clientId||("n:"+(u.client||""));(g[k]=g[k]||{name:u.client||"—",u:[]}).u.push(u)});
@@ -8118,7 +8231,7 @@ function spDash(start){
   h+=dashBars("დამზადებული (პროდუქციის მიხედვით)",by("production"),"ც");
   h+=dashBars("გაცემული (პროდუქციის მიხედვით)",by("dispatch"),"ც");
   h+=dashBars("მიმდინარე ნაშთი საწყობში",bal,"ც");
-  const us=spUnitList(), ins=us.filter(u=>u.status==="installed").length;
+  const us=spUsedUnits(), ins=us.filter(u=>u.status==="installed").length;
   if(us.length) h+=`<div class="dashCard"><b>სეპტიკები ნომრით:</b> გაცემულია ${us.length}, ჩაფლულია ${ins}, ჩასაფლავებელია ${us.length-ins}</div>`;
   const pl=spWeekPlans[spWeek], pq=pl?num(pl.qty):0;
   if(pq>0){ const prod=spWeekProd(spWeek), carry=spStockBefore(spWeek), eff=prod+carry; h+=`<div class="dashCard"><b>კვირის გეგმა (${spWeekLabel(spWeek)}):</b> ${fmt(prod)} / ${fmt(pq)} ცალი${carry>0?` · + ${fmt(carry)} მარაგშია`:""} — ${eff>=pq?"✓ შესრულებულია":"დარჩენილია "+fmt(pq-eff)}</div>`; }
