@@ -215,7 +215,8 @@ p.lead{color:var(--txt-2);font-size:13.5px;margin-bottom:18px}
 .spQuick button{min-width:52px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
 details.spMore{margin-top:12px;border:1px dashed var(--line);border-radius:10px;padding:6px 12px}
 details.spMore summary{cursor:pointer;font-weight:600;color:#555;padding:8px 0}
-.spSerPrev{font-size:17px;font-weight:700;padding:10px 12px;border-radius:10px;background:#f2f4f6;color:#222;min-height:20px}
+.spSerPrev{padding:10px 14px 8px;border-radius:12px;background:#f4f5f7;border:1px solid #e3e6ea;color:#222;min-height:20px}
+.spPrevLbl{font-size:13px;color:#6b7078;font-weight:600}
 .spSerPrev:empty{display:none}
 @media(max-width:640px){
   #v-spprod .row:not(.spKeep),#v-spdisp .row:not(.spKeep){flex-direction:column;align-items:stretch}
@@ -228,6 +229,8 @@ details.spMore summary{cursor:pointer;font-weight:600;color:#555;padding:8px 0}
   #v-spdisp .spKeep .grow{flex:1 1 0;min-width:0}
   #v-spdisp .spKeep .btn{white-space:nowrap;flex:none}
   #v-spprod .spChip{padding:13px 18px;font-size:16px}
+  .spPerson{width:calc(33.33% - 7px);min-width:0}
+  #spWkChips{gap:10px}
   #spPSave,#spDSave{width:100%;height:62px;font-size:21px;border-radius:14px}
   .spSticky{position:sticky;bottom:0;z-index:6;padding:10px 0 12px;margin:14px 0 0 !important;background:linear-gradient(to top,#fff 75%,rgba(255,255,255,0))}
   .spSticky .btn{flex:1}
@@ -612,12 +615,26 @@ section:not(.menuMode) > .appGridL{display:none}
 .fp-cont.on{background:var(--seal);color:#fff;border-color:var(--seal)}
 .fp-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--seal);color:#fff;font-weight:700;flex:none}
 @media (max-width:820px){.fp-body{grid-template-columns:1fr;grid-template-rows:1.3fr 1fr}.fp-left{border-right:none;border-bottom:1px solid var(--line)}}
+.spPerson{display:flex;flex-direction:column;align-items:center;gap:6px;width:104px;padding:12px 6px 10px;border-radius:14px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font-family:inherit;transition:border-color .15s,box-shadow .15s,background .15s}
+.spPerson b{font-size:13.5px;font-weight:600;color:#333;text-align:center;line-height:1.2;word-break:break-word}
+.spPerson:hover{border-color:#b9c2cc}
+.spPerson .spAv{position:relative;display:block;width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px #d5dae0}
+.spPerson .spTick{display:none;position:absolute;right:-4px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--seal,#186090);color:#fff;font-style:normal;font-size:12px;line-height:20px;text-align:center;box-shadow:0 0 0 2px #fff}
+.spPerson.on{border-color:var(--seal,#186090);background:#f1f6fa;box-shadow:0 2px 8px rgba(24,96,144,.15)}
+.spPerson.on .spAv{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--seal,#186090)}
+.spPerson.on .spTick{display:block}
+.spPerson.on b{color:#0f3f5e}
+#spWkChips{display:flex;flex-wrap:wrap;gap:10px}
+.spMini{display:inline-flex;align-items:center;gap:8px}
+.spMini svg{flex:none}
+.spIco{width:30px;height:19px;vertical-align:-3px;color:#25272b}
 .spChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .spChip{padding:9px 14px;border-radius:22px;border:1px solid var(--line);background:#fff;color:var(--txt-2);font-size:14px;cursor:pointer}
 .spChip.on{background:var(--seal,#186090);color:#fff;border-color:transparent;font-weight:600}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="spTankSym" viewBox="0 0 84 54"><rect x="11" y="5" width="18" height="10" rx="1.5" fill="currentColor"/><rect x="55" y="5" width="18" height="10" rx="1.5" fill="currentColor"/><rect x="14" y="45" width="12" height="5" rx="1" fill="currentColor"/><rect x="58" y="45" width="12" height="5" rx="1" fill="currentColor"/><rect x="2" y="13" width="80" height="34" rx="17" fill="currentColor"/><path d="M12 30 H72" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></symbol></svg>
 
 <div id="pwOverlay" class="hidden" style="position:fixed;inset:0;background:rgba(10,12,15,.55);z-index:5000;display:flex;align-items:center;justify-content:center;padding:20px">
   <div class="card" style="max-width:400px;width:100%;margin:0">
@@ -1661,7 +1678,7 @@ section:not(.menuMode) > .appGridL{display:none}
 
         <!-- ===== სეპტიკების საწარმო (ეტაპი 1) ===== -->
     <section id="v-spprod" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — წარმოება</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — წარმოება</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <div class="row spKeep" style="margin-bottom:14px">
@@ -1693,7 +1710,7 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <section id="v-spdisp" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — გაცემა</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — გაცემა</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <label class="f">პროდუქცია</label>
@@ -1725,7 +1742,7 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <section id="v-spstock" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — ნაშთი და ისტორია</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — ნაშთი და ისტორია</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <h3>ნაშთი</h3>
@@ -1755,7 +1772,7 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <section id="v-sppay" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — ხელფასები</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — ხელფასები</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <div class="row" style="align-items:center">
@@ -1768,7 +1785,7 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <section id="v-spmat" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — მასალა / ფხვნილი</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — მასალა / ფხვნილი</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <h3>მასალები და ნაშთი</h3>
@@ -1791,7 +1808,7 @@ section:not(.menuMode) > .appGridL{display:none}
 
 
     <section id="v-spplan" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — გეგმა და განრიგი</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — გეგმა და განრიგი</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <div class="row" style="align-items:center">
@@ -1839,7 +1856,7 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <section id="v-spinst" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — ჩაფლვა (სერიული ნომრები)</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — ჩაფლვა (სერიული ნომრები)</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <h3>ჩაფლვის დადასტურება ნომრით</h3>
@@ -1856,7 +1873,7 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <section id="v-spdocs" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — დოკუმენტები</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — დოკუმენტები</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card hidden" id="spDocUp">
         <h3>სკანირებული დოკუმენტის ატვირთვა</h3>
@@ -1874,7 +1891,7 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <section id="v-spimp" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — ჟურნალის მონაცემების გადმოტანა</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — ჟურნალის მონაცემების გადმოტანა</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <h3>1. ჟურნალის ფაილი</h3>
@@ -1912,7 +1929,7 @@ section:not(.menuMode) > .appGridL{display:none}
     </section>
 
     <section id="v-spset" class="hidden">
-      <h2 class="sec">🛢️ სეპტიკები — პარამეტრები</h2>
+      <h2 class="sec"><svg class="spIco" aria-hidden="true"><use href="#spTankSym"/></svg> სეპტიკები — პარამეტრები</h2>
       <div class="msg hidden" data-sp="perm"></div>
       <div class="card">
         <h3>პროდუქცია და მასალის ხარჯვა</h3>
@@ -7164,13 +7181,40 @@ function spSetMode(m){
   const sb=$("#spSerBox"); if(sb) sb.classList.toggle("hidden",m==="defect"); spSerPreview();
 }
 function spCurRate(){ const id=$("#spPProduct")&&$("#spPProduct").value; return id&&spProducts[id]?num(spProducts[id].rate):0; }
+
+/* ---- თანამშრომლების პორტრეტები (კლასიკური სტილი) ---- */
+function spHash(str){ let h=2166136261; for(const c of String(str)){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+function spSurname(nm){ const w=String(nm||"").trim().split(/\s+/).filter(Boolean); return w.length>1?w[w.length-1]:(w[0]||"—"); }
+function spFirstName(nm){ const w=String(nm||"").trim().split(/\s+/).filter(Boolean); return w.length>1?w.slice(0,-1).join(" "):""; }
+function spFace(name,size){
+  const h=spHash(name), pick=(arr,sh)=>arr[(h>>>sh)%arr.length];
+  const skin=pick(["#f2cfae","#e6b88f","#d9a67c","#c78f66"],0), hair=pick(["#2a2420","#43302a","#5d4330","#7d7d80","#1b1b1d"],3), shirt=pick(["#33475b","#44604f","#5b4756","#4a4d53","#6a5b3f"],6), bg=pick(["#e7ecf1","#ece8df","#e3ebe5","#eae6ee"],9);
+  const style=(h>>>12)%4, stache=((h>>>15)%3)===0, glasses=((h>>>17)%4)===0;
+  const sh=`rgba(0,0,0,.14)`;
+  let hr="";
+  if(style===0) hr=`<path d="M21 27 C19.5 14 28 10.5 33 10.5 C41 10.5 45.5 16 43 27 C41.5 21.5 37.5 19 32 19 C27 19 23 21.5 21 27Z" fill="${hair}"/>`;
+  else if(style===1) hr=`<path d="M20.5 28 C18.5 13 30 9.5 36 10.5 C45 12 46 20 43.5 28 C42.5 22 39.5 18.5 33 18 C27 19 23 21 20.5 28Z" fill="${hair}"/><path d="M30 12 C32 15 36 17 41 18" stroke="rgba(255,255,255,.18)" stroke-width="1" fill="none"/>`;
+  else if(style===2) hr=`<path d="M21.5 29 C20 24 20.5 21 22.5 19.5 L23.5 27Z" fill="${hair}"/><path d="M42.5 29 C44 24 43.5 21 41.5 19.5 L40.5 27Z" fill="${hair}"/><path d="M24 17.5 C28.5 12.5 36 12.5 40.5 17.5 C36 15.2 28.5 15.2 24 17.5Z" fill="${hair}"/>`;
+  else hr=`<g fill="${hair}"><circle cx="24" cy="21" r="5"/><circle cx="29.5" cy="15.5" r="5.5"/><circle cx="36.5" cy="15.5" r="5.5"/><circle cx="41" cy="21" r="5"/><circle cx="32.5" cy="19" r="6"/></g>`;
+  const gl=glasses?`<g fill="none" stroke="#2b2b2e" stroke-width="1.1"><circle cx="27" cy="28.5" r="3.6"/><circle cx="37" cy="28.5" r="3.6"/><path d="M30.6 28.5 H33.4"/></g>`:"";
+  const mouth=stache?`<path d="M26.5 34 C29.5 31.6 34.5 31.6 37.5 34 C34.5 35.6 29.5 35.6 26.5 34Z" fill="${hair}"/>`:`<path d="M29 35.2 Q32 37.2 35 35.2" stroke="rgba(60,30,20,.55)" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="display:block;border-radius:50%"><rect width="64" height="64" fill="${bg}"/>`
+   +`<path d="M6 66 C6 51 19 45.5 32 45.5 C45 45.5 58 51 58 66Z" fill="${shirt}"/><path d="M25.5 45.6 L32 54 L38.5 45.6Z" fill="#f4f1ea"/><path d="M26.5 45.6 L32 52 L37.5 45.6Z" fill="${skin}"/>`
+   +`<rect x="27" y="35" width="10" height="12" rx="3.5" fill="${skin}"/><rect x="27" y="40" width="10" height="3" fill="${sh}"/>`
+   +`<ellipse cx="21" cy="29.5" rx="2.1" ry="3.6" fill="${skin}"/><ellipse cx="43" cy="29.5" rx="2.1" ry="3.6" fill="${skin}"/>`
+   +`<ellipse cx="32" cy="28" rx="11" ry="13" fill="${skin}"/>`+hr
+   +`<g fill="#2b2420"><circle cx="27.3" cy="28.5" r="1.15"/><circle cx="36.7" cy="28.5" r="1.15"/></g><g stroke="${hair}" stroke-width="1.3" stroke-linecap="round"><path d="M24.5 24.6 Q27 23.3 29.5 24.4"/><path d="M34.5 24.4 Q37 23.3 39.5 24.6"/></g>`
+   +`<path d="M32 29.5 L30.8 33.2 H33.2" stroke="rgba(80,40,20,.3)" stroke-width="1" fill="none" stroke-linejoin="round"/>`+gl+mouth+`</svg>`;
+}
+function spEmpLabelMap(ids){ const cnt={}; ids.forEach(k=>{ const sn=spSurname(spEmps[k].name); cnt[sn]=(cnt[sn]||0)+1; }); return k=>{ const sn=spSurname(spEmps[k].name), fn=spFirstName(spEmps[k].name); return cnt[sn]>1&&fn?sn+" "+fn.charAt(0)+".":sn; }; }
 function spRenderWorkers(){
   const box=$("#spWkBox"); if(!box) return;
   const show_=spMode==="production";
   box.classList.toggle("hidden",!show_);
   if(!show_) return;
   const ids=spEmpIds(true), rate=spCurRate();
-  $("#spWkChips").innerHTML=ids.map(k=>`<button type="button" class="spChip${spWorkers[k]?" on":""}" data-spwk="${esc(k)}">${esc(spEmps[k].name)}</button>`).join("");
+  const lab=spEmpLabelMap(ids);
+  $("#spWkChips").innerHTML=ids.map(k=>`<button type="button" class="spPerson${spWorkers[k]?" on":""}" data-spwk="${esc(k)}" title="${esc(spEmps[k].name)}"><span class="spAv">${spFace(spEmps[k].name,58)}<i class="spTick">✓</i></span><b>${esc(lab(k))}</b></button>`).join("");
   const n=Object.keys(spWorkers).filter(k=>spWorkers[k]&&spEmps[k]).length;
   $("#spWkCount").textContent=n?`(${n})`:"";
   const q=num($("#spPQty").value), tot=Math.round(rate*q*100)/100;
@@ -7186,7 +7230,7 @@ function spRowHtml(e,withActions){
   let det="";
   if(e.type==="dispatch"){ det=[e.client,e.taker,e.car].filter(Boolean).map(esc).join(" · "); const sr=spSerialsOf(e.id); if(sr.length) det+=spTanks(sr,{fill:"#2f8f58",w:58}); }
   else if(e.type==="defect") det=esc(e.reason||"");
-  else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; const ps=e.type==="production"?spProducedSerials(e.id):[]; if(ps.length) det+=spTanks(ps,{w:58}); }
+  else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; const ps=e.type==="production"?spProducedSerials(e.id):[]; if(ps.length) det+=spTanks(ps,{w:72}); }
   if(e.note) det+=(det?" · ":"")+esc(e.note);
   if(e.type==="production"&&e.groupId&&spGroups[e.groupId]) det=`<span class="chip" style="background:#e8eef2;color:#186090">${esc(spGroups[e.groupId].name)}</span> `+det;
   const serBtn=withActions&&e.type==="dispatch"&&spCanDisp()?`<button class="btn ghost sm" title="სერიული ნომრის დამატება" onclick="spAddSerials('${e.id}')">№</button> `:"";
@@ -7288,7 +7332,7 @@ function spRenderSettings(){
   $("#spRateRows").innerHTML=spProdIds(false).map(k=>`<div class="row" style="align-items:center;margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)"><div class="grow">${esc(spProducts[k].name)}</div><input type="number" min="0" step="0.01" style="max-width:110px;text-align:right" value="${esc(num(spProducts[k].rate))}" onchange="spSetField('products','${k}','rate',Math.max(0,num(this.value)))"><span class="note" style="margin:0">₾</span></div>`).join("")||'<p class="note">ჯერ დაამატე პროდუქცია.</p>';
   $("#spEmpRows").innerHTML=spEmpIds(false).map(k=>{const p=spEmps[k];
     return `<div style="padding:12px 0;border-bottom:1px solid var(--line)">
-      <div class="row" style="align-items:center"><input type="text" class="grow" value="${esc(p.name)}" onchange="spEmpName('${k}',this.value)"><button class="btn ghost sm" style="color:#b3261e" onclick="spEmpRemove('${k}')">✕</button></div>
+      <div class="row" style="align-items:center"><span style="flex:none">${spFace(p.name,44)}</span><input type="text" class="grow" value="${esc(p.name)}" onchange="spEmpName('${k}',this.value)"><button class="btn ghost sm" style="color:#b3261e" onclick="spEmpRemove('${k}')">✕</button></div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px">
         <div><div class="note" style="margin:0 0 3px">თანამდებობა</div><select onchange="spSetField('employees','${k}','position',this.value)"><option value="worker"${p.position!=="boss"?" selected":""}>მუშა</option><option value="boss"${p.position==="boss"?" selected":""}>უფროსი</option></select></div>
         <div><div class="note" style="margin:0 0 3px">ხელფასი (სუფთა)</div><input type="number" min="0" step="0.01" value="${esc(num(p.salary))}" onchange="spSetField('employees','${k}','salary',Math.max(0,num(this.value)))"></div>
@@ -7360,7 +7404,7 @@ window.spEdit=async id=>{
     <div style="max-width:120px"><label class="f">რაოდენობა</label><input type="number" id="spEdQty" min="1" step="1" value="${esc(String(e.qty))}"></div>
     <div class="grow"><label class="f">ჯგუფი</label><select id="spEdGroup"><option value="">—</option>${gids.map(g=>`<option value="${esc(g)}"${e.groupId===g?" selected":""}>${esc(spGroups[g].name)}</option>`).join("")}</select></div></div>
     <label class="f" style="margin-top:10px">ვინ იმუშავა</label>
-    <div id="spEdWk" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px">${ids.map(k=>`<label style="display:flex;gap:8px;align-items:center;padding:7px 9px;border:1.5px solid #cfd6dd;border-radius:8px;font-size:14px;cursor:pointer"><input type="checkbox" value="${esc(k)}" style="width:auto"${wsel.has(k)?" checked":""}> ${esc(spEmps[k].name)}</label>`).join("")||'<span class="note">თანამშრომლები არ არის</span>'}</div>
+    <div id="spEdWk" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px">${ids.map(k=>`<label style="display:flex;gap:8px;align-items:center;padding:7px 9px;border:1.5px solid #cfd6dd;border-radius:8px;font-size:14px;cursor:pointer"><input type="checkbox" value="${esc(k)}" style="width:auto"${wsel.has(k)?" checked":""}><span class="spMini">${spFace(spEmps[k].name,30)}${esc(spEmps[k].name)}</span></label>`).join("")||'<span class="note">თანამშრომლები არ არის</span>'}</div>
     <label class="f" style="margin-top:10px">შენიშვნა</label><input type="text" id="spEdNote" value="${esc(e.note||"")}">
     <div id="spEdMsg" class="msg hidden"></div>
     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" type="button" id="spEdCancel">გაუქმება</button><button class="btn" type="button" id="spEdSave">შენახვა</button></div></div>`;
@@ -7431,7 +7475,7 @@ async function spSaveProd(){
       upd["septik/matledger/"+lk]={materialId:pr.materialId,type:"out",qty:Math.round(num(pr.materialPerUnit)*qty*1000)/1000,date:date,note:"ავტომატური ხარჯვა: "+pr.name,ref:ek,by:me.uid,at:TS};
     }
     await db.ref().update(upd);
-    show(msg,"შენახულია: "+rec.productName+" × "+qty+(plan&&plan.nums.length?" · 🛢️ "+spCompact(plan.nums):""),"ok"); spFlash(msg);
+    show(msg,"შენახულია: "+rec.productName+" × "+qty+(plan&&plan.nums.length?" · № "+spCompact(plan.nums):""),"ok"); spFlash(msg);
     $("#spPQty").value="1"; $("#spPNote").value=""; $("#spPReason").value=""; $("#spPStart").value=""; $("#spPSkip").value="";
   }catch(e){ show(msg,_permMsg(e),"err"); }
   finally{ b.disabled=false; }
@@ -7895,17 +7939,17 @@ window.spDocDel=async id=>{
 /* ---- ეტაპი 5: ნომრების ავტომატური მინიჭება ---- */
 const spTankSt=(bg,fg,bd)=>`display:inline-flex;align-items:center;gap:6px;background:${bg};color:${fg};border:2px solid ${bd||bg};border-radius:999px;padding:3px 14px;font-weight:800;letter-spacing:1.5px;font-family:"Arial Black",Impact,"Segoe UI",sans-serif;font-size:14px;margin:3px 5px 3px 0;box-shadow:inset 0 -3px 0 rgba(255,255,255,.12)`;
 const spTank=(t,bg,fg,bd)=>`<span style="${spTankSt(bg||"#1d1d20",fg||"#fff",bd)}">🛢️ ${esc(t)}</span>`;
+let spTkN=0;
 function spTankSvg(serial,o){
-  o=o||{}; const f=o.fill||"#25272b", sk=o.stroke||"", w=o.w||72, h=Math.round(w*54/84), tc=o.text||"#f4f4f2", rim=o.rim||"rgba(255,255,255,.28)";
-  const ser=String(serial), fs=ser.length>4?12.5:15.5;
-  return `<svg width="${w}" height="${h}" viewBox="0 0 84 54" xmlns="http://www.w3.org/2000/svg" style="display:block"><defs><linearGradient id="tkHi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient></defs>`
+  o=o||{}; const f=o.fill||"#25272b", sk=o.stroke||"", w=o.w||84, h=Math.round(w*54/84), tc=o.text||"#ffffff", rim=o.rim||"rgba(255,255,255,.28)", gid="tkHi"+(++spTkN);
+  const ser=String(serial), n=ser.length, tl=Math.min(58,Math.max(20,n*12.6));
+  return `<svg width="${w}" height="${h}" viewBox="0 0 84 54" xmlns="http://www.w3.org/2000/svg" style="display:block"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>`
    +`<rect x="13" y="12" width="14" height="6" fill="${f}"/><rect x="57" y="12" width="14" height="6" fill="${f}"/>`
    +`<rect x="11" y="5" width="18" height="9" rx="1.5" fill="${f}"/><rect x="55" y="5" width="18" height="9" rx="1.5" fill="${f}"/>`
    +`<ellipse cx="20" cy="5.5" rx="7" ry="2.4" fill="#0b0b0c" stroke="${rim}" stroke-width="1"/><ellipse cx="64" cy="5.5" rx="7" ry="2.4" fill="#0b0b0c" stroke="${rim}" stroke-width="1"/>`
    +`<rect x="14" y="45" width="12" height="5" rx="1" fill="${f}"/><rect x="58" y="45" width="12" height="5" rx="1" fill="${f}"/>`
-   +`<rect x="2" y="13" width="80" height="34" rx="17" fill="${f}"${sk?` stroke="${sk}" stroke-width="2.5"`:""}/><rect x="2" y="13" width="80" height="34" rx="17" fill="url(#tkHi)"/>`
-   +`<path d="M9 40 H75" stroke="rgba(255,255,255,.16)" stroke-width=".8"/>`
-   +`<text x="42" y="35" text-anchor="middle" font-family="Impact,'Arial Narrow','Arial Black',sans-serif" font-weight="700" font-size="${fs}" fill="${tc}" letter-spacing="1.4">${esc(ser)}</text>`
+   +`<rect x="2" y="13" width="80" height="34" rx="17" fill="${f}"${sk?` stroke="${sk}" stroke-width="2.5"`:""}/><rect x="2" y="13" width="80" height="34" rx="17" fill="url(#${gid})"/>`
+   +`<text x="42" y="37.5" text-anchor="middle" textLength="${tl}" lengthAdjust="spacingAndGlyphs" font-family="Impact,'Arial Narrow','Segoe UI',Arial,sans-serif" font-weight="800" font-size="23" fill="${tc}" stroke="rgba(0,0,0,.35)" stroke-width=".5" paint-order="stroke">${esc(ser)}</text>`
    +(o.struck?'<path d="M8 44 L76 16" stroke="#8a8a8a" stroke-width="2"/>':"")+`</svg>`;
 }
 const spTankSort=a=>a.slice().sort(spSerialCmp);
@@ -7943,7 +7987,9 @@ function spSerPreview(){
   if(spMode!=="production"){ el.textContent=""; return; }
   const q=Math.round(num($("#spPQty").value)); if(!(q>0)){ el.textContent=""; return; }
   const p=spPlanSerials(q,$("#spPStart").value,$("#spPSkip").value);
-  el.textContent=p.err?("⚠ "+p.err):("🛢️ მიენიჭება: "+spCompact(p.nums)+(p.skipped.length?" · გამოტოვებული: "+spCompact(p.skipped):""));
+  if(p.err){ el.textContent="⚠ "+p.err; return; }
+  const lim=24, shown=p.nums.slice(0,lim);
+  el.innerHTML='<div class="spPrevLbl">მიენიჭება ნომრები</div>'+spTanks(shown,{w:88})+(p.nums.length>lim?'<div class="note" style="margin:2px 0 0">… და კიდევ '+(p.nums.length-lim)+' (ბოლო: '+spPad(p.nums[p.nums.length-1])+')</div>':"")+(p.skipped.length?'<div class="note" style="margin:4px 0 0">გამოტოვებული: '+esc(spCompact(p.skipped))+'</div>':"");
 }
 function spProducedSerials(entryId){ return spUnitList().filter(u=>u.producedEntryId===entryId&&u.status!=="skipped").map(u=>u.serial); }
 let spDSel=[], spPickAll=false;
@@ -7957,7 +8003,7 @@ function spRenderPicker(){
   spDSel=spDSel.filter(id=>spUnits[id]&&spUnits[id].status==="available"&&spUnits[id].productId===pid);
   const lim=(free.length>60&&!spPickAll)?free.slice(0,60):free;
   const sel=lim.concat(free.filter(u=>spDSel.includes(u.id)&&!lim.includes(u)));
-  box.innerHTML=(sel.map(u=>`<button type="button" style="background:none;border:0;padding:0;cursor:pointer" onclick="spPickToggle('${u.id}')">${spTankSvg(u.serial,spDSel.includes(u.id)?{fill:"#2a5f8f",stroke:"#7fc4ff",w:66}:{w:66})}</button>`).join("")||'<span class="note">თავისუფალი ნომერი არ არის (ან ჩაწერე ხელით ქვემოთ)</span>')+(free.length>60?`<button type="button" class="spChip" style="padding:6px 11px;font-size:13px" onclick="spPickMore()">${spPickAll?"▲ ნაკლები":"▼ ყველა ("+free.length+")"}</button>`:"");
+  box.innerHTML=(sel.map(u=>`<button type="button" style="background:none;border:0;padding:0;cursor:pointer" onclick="spPickToggle('${u.id}')">${spTankSvg(u.serial,spDSel.includes(u.id)?{fill:"#2a5f8f",stroke:"#7fc4ff",w:78}:{w:78})}</button>`).join("")||'<span class="note">თავისუფალი ნომერი არ არის (ან ჩაწერე ხელით ქვემოთ)</span>')+(free.length>60?`<button type="button" class="spChip" style="padding:6px 11px;font-size:13px" onclick="spPickMore()">${spPickAll?"▲ ნაკლები":"▼ ყველა ("+free.length+")"}</button>`:"");
   const q=Math.round(num($("#spDQty").value))||0;
   const inf=$("#spDPickInfo"); if(inf) inf.textContent="თავისუფალია: "+free.length+" · არჩეულია: "+spDSel.length+" / "+q;
 }
@@ -7975,7 +8021,7 @@ function spClaimSerials(list,sel,pid,cid,client,ek,upd){
 }
 let spSerOpen={}, spSerQ="";
 window.spSerOpenToggle=pid=>{ spSerOpen[pid]=!spSerOpen[pid]; spRenderSerials(); };
-window.spSerShow=id=>{ const u=spUnits[id], el=$("#spSerInfo"); if(!u||!el) return; el.textContent="🛢️ "+u.serial+" — "+(u.status==="available"?"საწყობშია":u.status==="skipped"?"გამოტოვებულია":((u.client||"—")+(u.dispatchedAt?" · "+dstr(u.dispatchedAt):"")+(u.status==="installed"?" · ჩაფლულია":""))); };
+window.spSerShow=id=>{ const u=spUnits[id], el=$("#spSerInfo"); if(!u||!el) return; el.textContent="№ "+u.serial+" — "+(u.status==="available"?"საწყობშია":u.status==="skipped"?"გამოტოვებულია":((u.client||"—")+(u.dispatchedAt?" · "+dstr(u.dispatchedAt):"")+(u.status==="installed"?" · ჩაფლულია":""))); };
 function spRenderSerials(){
   const box=$("#spSerBox2"); if(!box) return;
   const us=spUnitList();
@@ -7993,7 +8039,7 @@ function spRenderSerials(){
       let rows=arr; if(q) rows=rows.filter(u=>String(u.serial).toLowerCase().includes(q)||String(u.client||"").toLowerCase().includes(q));
       const more=rows.length>400; if(more) rows=rows.slice(rows.length-400);
       h+='<div class="spChips" style="padding:0 12px 12px;gap:4px">'+rows.map(u=>{
-        const o=u.status==="available"?{w:58}:u.status==="skipped"?{fill:"#dcdcdc",text:"#8a8a8a",rim:"#bbb",struck:true,w:58}:{fill:"#2f8f58",w:58};
+        const o=u.status==="available"?{w:72}:u.status==="skipped"?{fill:"#dcdcdc",text:"#8a8a8a",rim:"#bbb",struck:true,w:58}:{fill:"#2f8f58",w:58};
         return `<button type="button" style="background:none;border:0;padding:0;cursor:pointer" onclick="spSerShow('${u.id}')">${spTankSvg(u.serial,o)}</button>`;
       }).join("")+(more?'<span class="note">… ბოლო 400 ნომერი; დანარჩენისთვის გამოიყენე ძებნა</span>':"")+'</div>';
     }
