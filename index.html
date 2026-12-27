@@ -1701,7 +1701,7 @@ section:not(.menuMode) > .appGridL{display:none}
       </div>
       <div class="card" id="spSerCard">
         <h3>სეპტიკების ნომრები</h3>
-        <p class="note" style="margin:0 0 8px">მწვანე — გაცემულია, თეთრი — საწყობშია, გადახაზული — გამოტოვებულია. მწვანეზე დაჭერით ჩანს ვისზეა.</p>
+        <p class="note" style="margin:0 0 8px">მწვანე სეპტიკი — გაცემულია, შავი — საწყობშია, ღია ნაცრისფერი გადახაზული — გამოტოვებულია. მწვანეზე დაჭერით ჩანს ვისზეა.</p>
         <input type="text" id="spSerQ" placeholder="🔎 ნომერი ან კლიენტი" oninput="spSerQ=this.value;spRenderSerials()" style="margin-bottom:8px">
         <div id="spSerInfo" class="note" style="min-height:18px;font-weight:700"></div>
         <div id="spSerBox2"></div>
@@ -7148,9 +7148,9 @@ function spRenderWorkers(){
 function spRowHtml(e,withActions){
   const prod=esc(spPName(e))+" × <b>"+fmt(num(e.qty))+"</b>";
   let det="";
-  if(e.type==="dispatch"){ det=[e.client,e.taker,e.car].filter(Boolean).map(esc).join(" · "); const sr=spSerialsOf(e.id); if(sr.length) det+=(det?" · ":"")+"<b>№"+sr.map(esc).join(", ")+"</b>"; }
+  if(e.type==="dispatch"){ det=[e.client,e.taker,e.car].filter(Boolean).map(esc).join(" · "); const sr=spSerialsOf(e.id); if(sr.length) det+=(det?" · ":"")+spTank(sr.join(", "),"#2e9e5b","#fff","#1f7a44"); }
   else if(e.type==="defect") det=esc(e.reason||"");
-  else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; const ps=e.type==="production"?spProducedSerials(e.id):[]; if(ps.length) det+=(det?" · ":"")+"<b>№"+esc(spCompact(ps))+"</b>"; }
+  else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; const ps=e.type==="production"?spProducedSerials(e.id):[]; if(ps.length) det+=(det?" · ":"")+spTank(spCompact(ps)); }
   if(e.note) det+=(det?" · ":"")+esc(e.note);
   if(e.type==="production"&&e.groupId&&spGroups[e.groupId]) det=`<span class="chip" style="background:#e8eef2;color:#186090">${esc(spGroups[e.groupId].name)}</span> `+det;
   const serBtn=withActions&&e.type==="dispatch"&&spCanDisp()?`<button class="btn ghost sm" title="სერიული ნომრის დამატება" onclick="spAddSerials('${e.id}')">№</button> `:"";
@@ -7167,7 +7167,7 @@ function spCardHtml(e,withActions){
   let mid="";
   if(e.type==="dispatch"||e.type==="return"){
     const sr=e.type==="return"?spParseSerials(e.serials):spSerialsOf(e.id), parts=[e.client,e.taker,e.car].filter(Boolean);
-    mid=parts.map(x=>chip(esc(x),"#fff",C.bd,C.tx)).join("")+(sr.length?chip("№ "+sr.map(esc).join(", "),"#fff3b0","#b58105","#5c4300"):"");
+    mid=parts.map(x=>chip(esc(x),"#fff",C.bd,C.tx)).join("")+(sr.length?spTank(sr.join(", "),"#2e9e5b","#fff","#1f7a44"):"");
   } else if(e.type==="defect"){
     mid=e.reason?`<div style="font-size:15px;font-weight:600;color:${C.tx}">${esc(e.reason)}</div>`:"";
   } else {
@@ -7175,7 +7175,7 @@ function spCardHtml(e,withActions){
     let gp=["#fff",C.bd], gl="";
     if(e.groupId&&spGroups[e.groupId]){ const gi=Object.keys(spGroups).indexOf(e.groupId); const c=GP[(gi<0?0:gi)%GP.length]; gp=[c[0],c[1]]; gl=`<span style="display:inline-block;background:${c[1]};color:#fff;font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;margin:0 8px 3px 0">${esc(spGroups[e.groupId].name)}</span>`; }
     mid=gl+(wn.length?wn.map(x=>chip(esc(x),gp[0],gp[1],"#222")).join(""):'<span style="color:#b3261e;font-weight:600">მუშები არ არის მონიშნული</span>');
-    const ps=spProducedSerials(e.id); if(ps.length) mid+=chip("№ "+spCompact(ps),"#fff3b0","#b58105","#5c4300");
+    const ps=spProducedSerials(e.id); if(ps.length) mid+=spTank(spCompact(ps));
   }
   if(e.note) mid+=`<div style="margin-top:4px;font-size:13.5px;color:#444">📝 ${esc(e.note)}</div>`;
   const serBtn=withActions&&e.type==="dispatch"&&spCanDisp()?`<button class="btn ghost sm" title="სერიული ნომრის დამატება" onclick="spAddSerials('${e.id}')">№</button> `:"";
@@ -7395,7 +7395,7 @@ async function spSaveProd(){
       upd["septik/matledger/"+lk]={materialId:pr.materialId,type:"out",qty:Math.round(num(pr.materialPerUnit)*qty*1000)/1000,date:date,note:"ავტომატური ხარჯვა: "+pr.name,ref:ek,by:me.uid,at:TS};
     }
     await db.ref().update(upd);
-    show(msg,"შენახულია: "+rec.productName+" × "+qty+(plan&&plan.nums.length?" · № "+spCompact(plan.nums):""),"ok");
+    show(msg,"შენახულია: "+rec.productName+" × "+qty+(plan&&plan.nums.length?" · 🛢️ "+spCompact(plan.nums):""),"ok");
     $("#spPQty").value="1"; $("#spPNote").value=""; $("#spPReason").value=""; $("#spPStart").value=""; $("#spPSkip").value="";
   }catch(e){ show(msg,_permMsg(e),"err"); }
   finally{ b.disabled=false; }
@@ -7843,6 +7843,8 @@ window.spDocDel=async id=>{
 };
 
 /* ---- ეტაპი 5: ნომრების ავტომატური მინიჭება ---- */
+const spTankSt=(bg,fg,bd)=>`display:inline-flex;align-items:center;gap:6px;background:${bg};color:${fg};border:2px solid ${bd||bg};border-radius:999px;padding:3px 14px;font-weight:800;letter-spacing:1.5px;font-family:"Arial Black",Impact,"Segoe UI",sans-serif;font-size:14px;margin:3px 5px 3px 0;box-shadow:inset 0 -3px 0 rgba(255,255,255,.12)`;
+const spTank=(t,bg,fg,bd)=>`<span style="${spTankSt(bg||"#1d1d20",fg||"#fff",bd)}">🛢️ ${esc(t)}</span>`;
 const spSerKey=s=>{ s=String(s==null?"":s).trim(); return /^\d+$/.test(s)?String(parseInt(s,10)):s; };
 const spPad=n=>String(n).padStart(4,"0");
 const spUsed=u=>u.status!=="available"&&u.status!=="skipped";
@@ -7876,7 +7878,7 @@ function spSerPreview(){
   if(spMode!=="production"){ el.textContent=""; return; }
   const q=Math.round(num($("#spPQty").value)); if(!(q>0)){ el.textContent=""; return; }
   const p=spPlanSerials(q,$("#spPStart").value,$("#spPSkip").value);
-  el.textContent=p.err?("⚠ "+p.err):("მიენიჭება: № "+spCompact(p.nums)+(p.skipped.length?" · გამოტოვებული: "+spCompact(p.skipped):""));
+  el.textContent=p.err?("⚠ "+p.err):("🛢️ მიენიჭება: "+spCompact(p.nums)+(p.skipped.length?" · გამოტოვებული: "+spCompact(p.skipped):""));
 }
 function spProducedSerials(entryId){ return spUnitList().filter(u=>u.producedEntryId===entryId&&u.status!=="skipped").map(u=>u.serial); }
 let spDSel=[], spPickAll=false;
@@ -7890,7 +7892,7 @@ function spRenderPicker(){
   spDSel=spDSel.filter(id=>spUnits[id]&&spUnits[id].status==="available"&&spUnits[id].productId===pid);
   const lim=(free.length>60&&!spPickAll)?free.slice(0,60):free;
   const sel=lim.concat(free.filter(u=>spDSel.includes(u.id)&&!lim.includes(u)));
-  box.innerHTML=(sel.map(u=>`<button type="button" class="spChip${spDSel.includes(u.id)?" on":""}" style="padding:6px 11px;font-size:13px" onclick="spPickToggle('${u.id}')">${esc(u.serial)}</button>`).join("")||'<span class="note">თავისუფალი ნომერი არ არის (ან ჩაწერე ხელით ქვემოთ)</span>')+(free.length>60?`<button type="button" class="spChip" style="padding:6px 11px;font-size:13px" onclick="spPickMore()">${spPickAll?"▲ ნაკლები":"▼ ყველა ("+free.length+")"}</button>`:"");
+  box.innerHTML=(sel.map(u=>`<button type="button" style="${spTankSt(spDSel.includes(u.id)?"#186090":"#1d1d20","#fff",spDSel.includes(u.id)?"#7fc4ff":"#1d1d20")};cursor:pointer;font-size:13px" onclick="spPickToggle('${u.id}')">${spDSel.includes(u.id)?"✓":"🛢️"} ${esc(u.serial)}</button>`).join("")||'<span class="note">თავისუფალი ნომერი არ არის (ან ჩაწერე ხელით ქვემოთ)</span>')+(free.length>60?`<button type="button" class="spChip" style="padding:6px 11px;font-size:13px" onclick="spPickMore()">${spPickAll?"▲ ნაკლები":"▼ ყველა ("+free.length+")"}</button>`:"");
   const q=Math.round(num($("#spDQty").value))||0;
   const inf=$("#spDPickInfo"); if(inf) inf.textContent="თავისუფალია: "+free.length+" · არჩეულია: "+spDSel.length+" / "+q;
 }
@@ -7908,7 +7910,7 @@ function spClaimSerials(list,sel,pid,cid,client,ek,upd){
 }
 let spSerOpen={}, spSerQ="";
 window.spSerOpenToggle=pid=>{ spSerOpen[pid]=!spSerOpen[pid]; spRenderSerials(); };
-window.spSerShow=id=>{ const u=spUnits[id], el=$("#spSerInfo"); if(!u||!el) return; el.textContent="№ "+u.serial+" — "+(u.status==="available"?"საწყობშია":u.status==="skipped"?"გამოტოვებულია":((u.client||"—")+(u.dispatchedAt?" · "+dstr(u.dispatchedAt):"")+(u.status==="installed"?" · ჩაფლულია":""))); };
+window.spSerShow=id=>{ const u=spUnits[id], el=$("#spSerInfo"); if(!u||!el) return; el.textContent="🛢️ "+u.serial+" — "+(u.status==="available"?"საწყობშია":u.status==="skipped"?"გამოტოვებულია":((u.client||"—")+(u.dispatchedAt?" · "+dstr(u.dispatchedAt):"")+(u.status==="installed"?" · ჩაფლულია":""))); };
 function spRenderSerials(){
   const box=$("#spSerBox2"); if(!box) return;
   const us=spUnitList();
@@ -7926,8 +7928,8 @@ function spRenderSerials(){
       let rows=arr; if(q) rows=rows.filter(u=>String(u.serial).toLowerCase().includes(q)||String(u.client||"").toLowerCase().includes(q));
       const more=rows.length>400; if(more) rows=rows.slice(rows.length-400);
       h+='<div class="spChips" style="padding:0 12px 12px">'+rows.map(u=>{
-        const st=u.status==="available"?"background:#fff;border:1.5px solid #9aa5ad;color:#222":u.status==="skipped"?"background:#eee;border:1.5px solid #ccc;color:#999;text-decoration:line-through":"background:#d7f3df;border:1.5px solid #2e9e5b;color:#14532d;font-weight:700";
-        return `<button type="button" class="spChip" style="padding:5px 10px;font-size:13px;${st}" onclick="spSerShow('${u.id}')">${esc(u.serial)}</button>`;
+        const st=u.status==="available"?spTankSt("#1d1d20","#fff"):u.status==="skipped"?spTankSt("#e6e6e6","#999","#ccc")+";text-decoration:line-through":spTankSt("#2e9e5b","#fff","#1f7a44");
+        return `<button type="button" style="${st};cursor:pointer;font-size:13px;padding:3px 12px" onclick="spSerShow('${u.id}')">🛢️ ${esc(u.serial)}</button>`;
       }).join("")+(more?'<span class="note">… ბოლო 400 ნომერი; დანარჩენისთვის გამოიყენე ძებნა</span>':"")+'</div>';
     }
     h+="</div>";
