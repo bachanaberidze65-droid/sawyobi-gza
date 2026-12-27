@@ -7148,7 +7148,7 @@ function spRenderWorkers(){
 function spRowHtml(e,withActions){
   const prod=esc(spPName(e))+" × <b>"+fmt(num(e.qty))+"</b>";
   let det="";
-  if(e.type==="dispatch"){ det=[e.client,e.taker,e.car].filter(Boolean).map(esc).join(" · "); const sr=spSerialsOf(e.id); if(sr.length) det+=spTanks(sr,{fill:"#2e9e5b",w:58}); }
+  if(e.type==="dispatch"){ det=[e.client,e.taker,e.car].filter(Boolean).map(esc).join(" · "); const sr=spSerialsOf(e.id); if(sr.length) det+=spTanks(sr,{fill:"#2f8f58",w:58}); }
   else if(e.type==="defect") det=esc(e.reason||"");
   else { const wn=(e.workerIds||[]).map(k=>spEmps[k]?spEmps[k].name:"").filter(Boolean); det=wn.length?esc(wn.join(", ")):""; const ps=e.type==="production"?spProducedSerials(e.id):[]; if(ps.length) det+=spTanks(ps,{w:58}); }
   if(e.note) det+=(det?" · ":"")+esc(e.note);
@@ -7167,7 +7167,7 @@ function spCardHtml(e,withActions){
   let mid="";
   if(e.type==="dispatch"||e.type==="return"){
     const sr=e.type==="return"?spParseSerials(e.serials):spSerialsOf(e.id), parts=[e.client,e.taker,e.car].filter(Boolean);
-    mid=parts.map(x=>chip(esc(x),"#fff",C.bd,C.tx)).join("")+(sr.length?spTanks(sr,{fill:"#2e9e5b"}):"");
+    mid=parts.map(x=>chip(esc(x),"#fff",C.bd,C.tx)).join("")+(sr.length?spTanks(sr,{fill:"#2f8f58"}):"");
   } else if(e.type==="defect"){
     mid=e.reason?`<div style="font-size:15px;font-weight:600;color:${C.tx}">${esc(e.reason)}</div>`:"";
   } else {
@@ -7846,8 +7846,17 @@ window.spDocDel=async id=>{
 const spTankSt=(bg,fg,bd)=>`display:inline-flex;align-items:center;gap:6px;background:${bg};color:${fg};border:2px solid ${bd||bg};border-radius:999px;padding:3px 14px;font-weight:800;letter-spacing:1.5px;font-family:"Arial Black",Impact,"Segoe UI",sans-serif;font-size:14px;margin:3px 5px 3px 0;box-shadow:inset 0 -3px 0 rgba(255,255,255,.12)`;
 const spTank=(t,bg,fg,bd)=>`<span style="${spTankSt(bg||"#1d1d20",fg||"#fff",bd)}">🛢️ ${esc(t)}</span>`;
 function spTankSvg(serial,o){
-  o=o||{}; const f=o.fill||"#1d1d20", sk=o.stroke||"none", w=o.w||72, h=Math.round(w*52/80), tc=o.text||"#fff", port=o.port||"#6b7076";
-  return `<svg width="${w}" height="${h}" viewBox="0 0 80 52" xmlns="http://www.w3.org/2000/svg" style="display:block"><rect x="13" y="2" width="17" height="11" rx="2" fill="${f}"/><circle cx="21.5" cy="7.5" r="3.2" fill="${port}"/><rect x="52" y="4" width="14" height="9" rx="2" fill="${f}"/><circle cx="59" cy="8.5" r="2.6" fill="${port}"/><ellipse cx="40" cy="31" rx="37.5" ry="19.5" fill="${f}" stroke="${sk}" stroke-width="${sk==="none"?0:3}"/><path d="M4 31 H76" stroke="rgba(255,255,255,.2)" stroke-width="1"/><text x="40" y="37" text-anchor="middle" font-family="'Arial Black',Impact,'Segoe UI',sans-serif" font-weight="900" font-size="${String(serial).length>4?13:16}" fill="${tc}" letter-spacing="1"${o.struck?' text-decoration="line-through"':""}>${esc(String(serial))}</text>${o.struck?'<path d="M10 42 L70 18" stroke="#999" stroke-width="2"/>':""}</svg>`;
+  o=o||{}; const f=o.fill||"#25272b", sk=o.stroke||"", w=o.w||72, h=Math.round(w*54/84), tc=o.text||"#f4f4f2", rim=o.rim||"rgba(255,255,255,.28)";
+  const ser=String(serial), fs=ser.length>4?12.5:15.5;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 84 54" xmlns="http://www.w3.org/2000/svg" style="display:block"><defs><linearGradient id="tkHi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient></defs>`
+   +`<rect x="13" y="12" width="14" height="6" fill="${f}"/><rect x="57" y="12" width="14" height="6" fill="${f}"/>`
+   +`<rect x="11" y="5" width="18" height="9" rx="1.5" fill="${f}"/><rect x="55" y="5" width="18" height="9" rx="1.5" fill="${f}"/>`
+   +`<ellipse cx="20" cy="5.5" rx="7" ry="2.4" fill="#0b0b0c" stroke="${rim}" stroke-width="1"/><ellipse cx="64" cy="5.5" rx="7" ry="2.4" fill="#0b0b0c" stroke="${rim}" stroke-width="1"/>`
+   +`<rect x="14" y="45" width="12" height="5" rx="1" fill="${f}"/><rect x="58" y="45" width="12" height="5" rx="1" fill="${f}"/>`
+   +`<rect x="2" y="13" width="80" height="34" rx="17" fill="${f}"${sk?` stroke="${sk}" stroke-width="2.5"`:""}/><rect x="2" y="13" width="80" height="34" rx="17" fill="url(#tkHi)"/>`
+   +`<path d="M9 40 H75" stroke="rgba(255,255,255,.16)" stroke-width=".8"/>`
+   +`<text x="42" y="35" text-anchor="middle" font-family="Impact,'Arial Narrow','Arial Black',sans-serif" font-weight="700" font-size="${fs}" fill="${tc}" letter-spacing="1.4">${esc(ser)}</text>`
+   +(o.struck?'<path d="M8 44 L76 16" stroke="#8a8a8a" stroke-width="2"/>':"")+`</svg>`;
 }
 const spTankSort=a=>a.slice().sort(spSerialCmp);
 const spTanks=(arr,o)=>`<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px">${spTankSort(arr).map(x=>`<span title="${esc(String(x))}">${spTankSvg(x,o)}</span>`).join("")}</div>`;
@@ -7898,7 +7907,7 @@ function spRenderPicker(){
   spDSel=spDSel.filter(id=>spUnits[id]&&spUnits[id].status==="available"&&spUnits[id].productId===pid);
   const lim=(free.length>60&&!spPickAll)?free.slice(0,60):free;
   const sel=lim.concat(free.filter(u=>spDSel.includes(u.id)&&!lim.includes(u)));
-  box.innerHTML=(sel.map(u=>`<button type="button" style="background:none;border:0;padding:0;cursor:pointer" onclick="spPickToggle('${u.id}')">${spTankSvg(u.serial,spDSel.includes(u.id)?{fill:"#186090",stroke:"#7fc4ff",w:66}:{w:66})}</button>`).join("")||'<span class="note">თავისუფალი ნომერი არ არის (ან ჩაწერე ხელით ქვემოთ)</span>')+(free.length>60?`<button type="button" class="spChip" style="padding:6px 11px;font-size:13px" onclick="spPickMore()">${spPickAll?"▲ ნაკლები":"▼ ყველა ("+free.length+")"}</button>`:"");
+  box.innerHTML=(sel.map(u=>`<button type="button" style="background:none;border:0;padding:0;cursor:pointer" onclick="spPickToggle('${u.id}')">${spTankSvg(u.serial,spDSel.includes(u.id)?{fill:"#2a5f8f",stroke:"#7fc4ff",w:66}:{w:66})}</button>`).join("")||'<span class="note">თავისუფალი ნომერი არ არის (ან ჩაწერე ხელით ქვემოთ)</span>')+(free.length>60?`<button type="button" class="spChip" style="padding:6px 11px;font-size:13px" onclick="spPickMore()">${spPickAll?"▲ ნაკლები":"▼ ყველა ("+free.length+")"}</button>`:"");
   const q=Math.round(num($("#spDQty").value))||0;
   const inf=$("#spDPickInfo"); if(inf) inf.textContent="თავისუფალია: "+free.length+" · არჩეულია: "+spDSel.length+" / "+q;
 }
@@ -7934,7 +7943,7 @@ function spRenderSerials(){
       let rows=arr; if(q) rows=rows.filter(u=>String(u.serial).toLowerCase().includes(q)||String(u.client||"").toLowerCase().includes(q));
       const more=rows.length>400; if(more) rows=rows.slice(rows.length-400);
       h+='<div class="spChips" style="padding:0 12px 12px;gap:4px">'+rows.map(u=>{
-        const o=u.status==="available"?{w:58}:u.status==="skipped"?{fill:"#e3e3e3",text:"#888",port:"#bbb",struck:true,w:58}:{fill:"#2e9e5b",w:58};
+        const o=u.status==="available"?{w:58}:u.status==="skipped"?{fill:"#dcdcdc",text:"#8a8a8a",rim:"#bbb",struck:true,w:58}:{fill:"#2f8f58",w:58};
         return `<button type="button" style="background:none;border:0;padding:0;cursor:pointer" onclick="spSerShow('${u.id}')">${spTankSvg(u.serial,o)}</button>`;
       }).join("")+(more?'<span class="note">… ბოლო 400 ნომერი; დანარჩენისთვის გამოიყენე ძებნა</span>':"")+'</div>';
     }
