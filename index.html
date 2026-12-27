@@ -7339,7 +7339,7 @@ window.spEdit=async id=>{
     if(num(e.rate)>0&&!w.length&&!confirm("მუშები არ არის მონიშნული — ეს ცალები ხელფასში არ ჩაითვლება. მაინც შევინახო?")) return;
     if(n!==num(e.qty)&&spUnitList().some(u=>u.producedEntryId===id)){ show(msg,"ნომრიანი წარმოების რაოდენობას ვერ შეცვლი — წაშალე ჩანაწერი და თავიდან ჩაწერე.","err"); return; }
     const mo=String(e.date).slice(0,7), mn=date.slice(0,7);
-    if(spClosed[mo]||spClosed[mn]){ show(msg,"ეს თვე დახურულია — ჯერ გახსენი თვე ხელფასების განყოფილებაში.","err"); return; }
+    if(spDateClosed(e.date)||spDateClosed(date)){ show(msg,"ეს თვე დახურულია — ჯერ გახსენი თვე ხელფასების განყოფილებაში.","err"); return; }
     const p="septik/entries/"+id+"/", upd={};
     upd[p+"date"]=date; upd[p+"qty"]=n; upd[p+"groupId"]=g||null; upd[p+"workerIds"]=w.length?w:null; upd[p+"note"]=note||null;
     upd[p+"editedBy"]=me.uid; upd[p+"editedAt"]=TS;
@@ -7352,7 +7352,7 @@ window.spEdit=async id=>{
 window.spDel=async id=>{
   const e=spEntries[id]; if(!e||!isOwner()) return;
   if(!confirm("წაიშალოს ჩანაწერი: "+(spTypeLabel[e.type]||"")+", "+spPName(e)+" × "+fmt(num(e.qty))+" ("+geoDate(e.date)+")?")) return;
-  if(e.type==="production"&&spClosed[String(e.date).slice(0,7)]){ alert("ეს თვე დახურულია — ჯერ გახსენი თვე ხელფასების განყოფილებაში."); return; }
+  if(e.type==="production"&&spDateClosed(e.date)){ alert("ეს თვე დახურულია — ჯერ გახსენი თვე ხელფასების განყოფილებაში."); return; }
   const upd={}; upd["septik/entries/"+id]=null;
   if(e.type==="production"){ const pu=spUnitList().filter(u=>u.producedEntryId===id); if(pu.some(u=>spUsed(u))){ alert("ამ წარმოების ზოგი ნომერი უკვე გაცემულია — ჯერ წაშალე შესაბამისი გაცემა."); return; } pu.forEach(u=>{ upd["septik/units/"+u.id]=null; }); }
   if(e.type==="dispatch"){ const us=spUnitList().filter(u=>u.dispatchEntryId===id); if(us.some(u=>u.status==="installed")){ alert("ამ გაცემის სეპტიკებზე ჩაფლვა უკვე დადასტურებულია — ჯერ გააუქმე დადასტურება (ჩაფლვა ეკრანზე)."); return; }
@@ -7379,7 +7379,7 @@ async function spSaveProd(){
       rec.workerIds=w; rec.rate=rate;
     }
   }
-  if(spMode==="production"&&spClosed[date.slice(0,7)]){ show(msg,"ეს თვე დახურულია — წარმოების დამატება შეუძლებელია.","err"); return; }
+  if(spMode==="production"&&spDateClosed(date)){ show(msg,"ეს თვე დახურულია — წარმოების დამატება შეუძლებელია.","err"); return; }
   let plan=null;
   if(spMode==="production"){ plan=spPlanSerials(qty,$("#spPStart").value,$("#spPSkip").value); if(plan.err){ show(msg,plan.err,"err"); return; } }
   const b=$("#spPSave"); b.disabled=true;
@@ -7433,15 +7433,25 @@ const SP_MGEN=["იანვრის","თებერვლის","მარ�
 const spPf=n=>{n=Number(n)||0;const r=Math.round(n*100)/100;return Number.isInteger(r)?String(r):r.toFixed(2).replace(/0$/,"")};
 const spTax=()=>typeof spSettings.taxRate==="number"?spSettings.taxRate:0.2;
 window.spSetting=async(k,v)=>{ if(!spIsAdm()) return; try{ await db.ref("septik/settings/"+k).set(v); }catch(e){ alert(_permMsg(e)); } };
-function spPayCalc(mk){
-  const snap=spClosed[mk]||null;
+const spP2=n=>String(n).padStart(2,"0");
+function spMonthShift(mk,d){ const [y,m]=mk.split("-").map(Number); const x=new Date(y,m-1+d,1); return x.getFullYear()+"-"+spP2(x.getMonth()+1); }
+function spMonthEnd(mk){ const [y,m]=mk.split("-").map(Number); return mk+"-"+spP2(new Date(y,m,0).getDate()); }
+function spDayAfter(ds){ const [y,m,d]=ds.split("-").map(Number); const x=new Date(y,m-1,d+1); return x.getFullYear()+"-"+spP2(x.getMonth()+1)+"-"+spP2(x.getDate()); }
+function spPrPeriod(mk,endOverride){
+  const pv=spClosed[spMonthShift(mk,-1)], sn=spClosed[mk];
+  return {start:(pv&&pv.endDate)?spDayAfter(pv.endDate):mk+"-01", end:endOverride||(sn&&sn.endDate)||spMonthEnd(mk)};
+}
+const spPrStd=mk=>{ const p=spPrPeriod(mk); return p.start===mk+"-01"&&p.end===spMonthEnd(mk); };
+function spDateClosed(date){ date=String(date||""); return Object.keys(spClosed).some(mk=>{ const p=spPrPeriod(mk); return date>=p.start&&date<=p.end; }); }
+function spPayCalc(mk,endOverride){
+  const snap=spClosed[mk]||null, per=spPrPeriod(mk,endOverride);
   const tax=(snap&&typeof snap.taxRate==="number")?snap.taxRate:spTax();
   const defs=snap?Object.keys(snap.employees||{}).map(id=>Object.assign({id},snap.employees[id]))
     :spEmpIds(false).map(id=>Object.assign({id},spEmps[id]));
   const earned={}, dayMap={}, unassigned=[];
   Object.keys(spEntries).forEach(k=>{
     const e=spEntries[k];
-    if(e.legacy||e.type!=="production"||!e.date||String(e.date).slice(0,7)!==mk) return;
+    if(e.legacy||e.type!=="production"||!e.date||String(e.date)<per.start||String(e.date)>per.end) return;
     const rate=(e.rate!==undefined&&e.rate!==null)?num(e.rate):num((spProducts[e.productId]||{}).rate);
     if(!(rate>0)) return;
     const ids=Array.isArray(e.workerIds)?e.workerIds:[];
@@ -7456,19 +7466,18 @@ function spPayCalc(mk){
     const gross=tax<1?net/(1-tax):net;
     return {id:d.id,name:d.name,position:d.position,salary,bonus,earned:er,net,gross,tax:gross-net};
   });
-  const [y,m]=mk.split("-").map(Number), dim=new Date(y,m,0).getDate(), days=[];
-  for(let i=1;i<=dim;i++){ const ds=mk+"-"+String(i).padStart(2,"0"); days.push(dayMap[ds]||{date:ds,qty:0,amount:0,shares:{},rates:[]}); }
+  const days=[]; { let ds=per.start, g=0; while(ds<=per.end&&g++<120){ days.push(dayMap[ds]||{date:ds,qty:0,amount:0,shares:{},rates:[]}); ds=spDayAfter(ds); } }
   const sum=k=>rows.reduce((a,r)=>a+r[k],0);
   const totals={qty:days.reduce((a,x)=>a+x.qty,0),amount:days.reduce((a,x)=>a+x.amount,0),salary:sum("salary"),bonus:sum("bonus"),earned:sum("earned"),net:sum("net"),gross:sum("gross"),tax:sum("tax")};
-  return {mk,tax,closed:!!snap,rows,days,totals,unassigned,unassignedQty:unassigned.reduce((a,e)=>a+num(e.qty),0)};
+  return {mk,tax,closed:!!snap,period:per,rows,days,totals,unassigned,unassignedQty:unassigned.reduce((a,e)=>a+num(e.qty),0)};
 }
 window.spPayShift=d=>{ const [y,m]=spPayMonth.split("-").map(Number); const x=new Date(y,m-1+d,1); spPayMonth=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"); spRenderPay(); };
-function spPayTitle(mk){ const [y,m]=mk.split("-").map(Number); return y+" წლის "+SP_MGEN[m-1]+" თვის ტაბელი (სეპტიკების დამზადება)"; }
+function spPayTitle(mk){ const [y,m]=mk.split("-").map(Number); const p=spPrPeriod(mk); return y+" წლის "+SP_MGEN[m-1]+" თვის ტაბელი (სეპტიკების დამზადება)"+(spPrStd(mk)?"":" · პერიოდი: "+geoDate(p.start)+" – "+geoDate(p.end)); }
 function spPayFull(){ return me&&["admin","tanaadmini","bugalteri"].includes(me.role); }
 function spRenderPay(){
   const body=$("#spPayBody"); if(!body||!me||!SP_ROLES_PAY.includes(me.role)) return;
   const mk=spPayMonth, [y,m]=mk.split("-").map(Number);
-  $("#spPayLabel").textContent=KA_MONTHS[m-1]+" "+y;
+  { const pp=spPrPeriod(mk); $("#spPayLabel").textContent=KA_MONTHS[m-1]+" "+y+(spPrStd(mk)?"":" ("+geoDate(pp.start).slice(0,5)+" – "+geoDate(pp.end).slice(0,5)+")"); }
   const d=spPayCalc(mk);
   $("#spPayBadge").innerHTML=d.closed?'<span class="chip" style="background:#e3f1ec;color:#1f7a5c">🔒 დახურულია</span>':'<span class="chip" style="background:#eee;color:#666">ღიაა</span>';
   if(!d.rows.length){ body.innerHTML='<div class="card"><p class="note">თანამშრომლები ჯერ არ არის დამატებული (პარამეტრებში).</p></div>'; return; }
@@ -7619,7 +7628,7 @@ window.spPayExcel=async()=>{
   if(typeof ExcelJS==="undefined") return spPayExcelOld();
   try{
     const d=spPayCalc(spPayMonth), defects={};
-    Object.keys(spEntries).forEach(k=>{ const e=spEntries[k]; if(e.type==="defect"&&e.date&&String(e.date).slice(0,7)===spPayMonth) defects[e.date]=(defects[e.date]||0)+num(e.qty); });
+    Object.keys(spEntries).forEach(k=>{ const e=spEntries[k]; if(e.type==="defect"&&e.date&&String(e.date)>=d.period.start&&String(e.date)<=d.period.end) defects[e.date]=(defects[e.date]||0)+num(e.qty); });
     const wb=spAccBuild(ExcelJS,d,{title:spPayTitle(spPayMonth),boss:spSettings.boss,sup:spSettings.supervisor,defects});
     const buf=await wb.xlsx.writeBuffer();
     const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), a=document.createElement("a");
@@ -7643,16 +7652,41 @@ window.spPayExcelOld=()=>{
 };
 window.spPayToggle=async()=>{
   if(!isOwner()) return;
-  const mk=spPayMonth, d=spPayCalc(mk);
-  try{
-    if(spClosed[mk]){ if(!confirm("გავხსნათ ეს თვე?")) return; await db.ref("septik/closed/"+mk).remove(); }
-    else{
-      if(!confirm("დავხუროთ ეს თვე? ხელფასები და პრემიები დაფიქსირდება, წარმოების ჩანაწერებს ამ თვეში ვეღარავინ შეცვლის.")) return;
-      const emp={}; d.rows.forEach(r=>{ emp[r.id]={name:r.name,position:r.position||"worker",salary:r.salary,bonus:r.bonus}; });
-      await db.ref("septik/closed/"+mk).set({closedAt:TS,taxRate:d.tax,employees:emp,by:me.uid});
-    }
-  }catch(e){ alert(_permMsg(e)); }
+  const mk=spPayMonth, sn=spClosed[mk];
+  if(sn){
+    const nx=spMonthShift(mk,1);
+    if(sn.endDate&&sn.endDate<spMonthEnd(mk)&&spClosed[nx]){ alert("ამ თვის შემდეგი პერიოდი უკვე დახურულია — ჯერ გახსენი "+nx+"."); return; }
+    if(!confirm("გავხსნათ ეს თვე?")) return;
+    try{ await db.ref("septik/closed/"+mk).remove(); }catch(e){ alert(_permMsg(e)); }
+    return;
+  }
+  spPayCloseDialog(mk);
 };
+function spPayCloseDialog(mk){
+  const old=document.getElementById("spCloseBox"); if(old) old.remove();
+  const per=spPrPeriod(mk), mEnd=spMonthEnd(mk);
+  const box=document.createElement("div"); box.id="spCloseBox";
+  box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px";
+  box.innerHTML=`<div style="background:#fff;border-radius:12px;max-width:460px;width:100%;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h3 style="margin-bottom:8px">🔒 პერიოდის დახურვა</h3>
+    <p class="note" style="margin:0 0 10px">პერიოდი იწყება: <b>${geoDate(per.start)}</b>. აირჩიე ბოლო დღე — ხელფასი ამ დღემდე დაითვლება, დანარჩენი დღეები შემდეგ პერიოდში გადავა.</p>
+    <label class="f">ბოლო დღე</label><input type="date" id="spCloseDate" value="${mEnd}" min="${per.start}" max="${mEnd}">
+    <div id="spCloseInfo" class="note" style="margin-top:8px"></div>
+    <div id="spCloseMsg" class="msg hidden"></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" type="button" id="spCloseNo">გაუქმება</button><button class="btn" type="button" id="spCloseYes">დახურვა</button></div></div>`;
+  document.body.appendChild(box);
+  const upd=()=>{ const v=$("#spCloseDate").value; $("#spCloseInfo").textContent=v&&v<mEnd?"შემდეგი პერიოდი დაიწყება: "+geoDate(spDayAfter(v)):""; };
+  $("#spCloseDate").oninput=upd; upd();
+  $("#spCloseNo").onclick=()=>box.remove();
+  $("#spCloseYes").onclick=async()=>{
+    const msg=$("#spCloseMsg"); hide(msg); const end=$("#spCloseDate").value;
+    if(!end||end<per.start||end>mEnd){ show(msg,"აირჩიე თარიღი "+geoDate(per.start)+" – "+geoDate(mEnd)+" ფარგლებში.","err"); return; }
+    const d=spPayCalc(mk,end), emp={}; d.rows.forEach(r=>{ emp[r.id]={name:r.name,position:r.position||"worker",salary:r.salary,bonus:r.bonus}; });
+    $("#spCloseYes").disabled=true;
+    try{ await db.ref("septik/closed/"+mk).set({closedAt:TS,taxRate:d.tax,employees:emp,endDate:end,by:me.uid}); box.remove(); }
+    catch(e){ show(msg,_permMsg(e),"err"); $("#spCloseYes").disabled=false; }
+  };
+}
 
 /* ---- ეტაპი 2: მასალა / ფხვნილი ---- */
 function spMatBal(id){ let b=0; Object.values(spLedger).forEach(l=>{ if(l.materialId===id) b+=(l.type==="in"?1:-1)*num(l.qty); }); return Math.round(b*1000)/1000; }
@@ -8083,7 +8117,7 @@ function spImpBuild(J){
   if(typeof jp.taxRate==="number") put("settings","septik/settings/taxRate",jp.taxRate,spSettings.taxRate!==undefined);
   if(jp.signers){ if(jp.signers.boss) put("settings","septik/settings/boss",jp.signers.boss,!!spSettings.boss); if(jp.signers.supervisor) put("settings","septik/settings/supervisor",jp.signers.supervisor,!!spSettings.supervisor); }
   Object.keys(jp.closed||{}).forEach(mk=>{ const s=jp.closed[mk], emp={}; spImpArr(s.employees).forEach(e=>{ const k=emap[e.id]||spImpKey(e.id); emp[k]={name:e.name,position:e.position==="boss"?"boss":"worker",salary:num(e.salary),bonus:num(e.bonus)}; });
-    put("closed","septik/closed/"+mk,{closedAt:Number(s.closedAt)||0,taxRate:typeof s.taxRate==="number"?s.taxRate:0.2,employees:emp,by:me.uid,imported:true},!!spClosed[mk]); });
+    put("closed","septik/closed/"+mk,Object.assign({closedAt:Number(s.closedAt)||0,taxRate:typeof s.taxRate==="number"?s.taxRate:0.2,employees:emp,by:me.uid,imported:true},s.endDate?{endDate:s.endDate}:{}),!!spClosed[mk]); });
   const ignored=[]; if(J.people.length) ignored.push("people ("+J.people.length+")"); if(J.drivers.length) ignored.push("მძღოლების სია ("+J.drivers.length+") — ახალში არსებული სია გამოიყენება");
   return {upd,c,warn,unmatched,pmap,emap,mmap,okEntries,ignored,jpName};
 }
