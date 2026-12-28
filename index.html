@@ -7287,7 +7287,12 @@ function spCardHtml(e,withActions){
 function spRenderRecent(){
   const p=$("#spPRecent"), d=$("#spDRecent");
   const mk=rows=>rows.length?rows.map(e=>spCardHtml(e,true)).join(""):'<p class="note">ჩანაწერი ჯერ არ არის.</p>';
-  if(p) p.innerHTML=mk(spList(["production","defect"]).slice(0,15));
+  if(p){
+    let st=null; Object.keys(spClosed).forEach(k=>{ const e=spPrPeriod(k).end; if(!st||e>st) st=e; });
+    st=st?spDayAfter(st):spPrPeriod(todayISO().slice(0,7)).start;
+    const rows=spList(["production","defect"]).filter(e=>String(e.date||"")>=st);
+    p.innerHTML='<div class="note" style="margin:0 0 8px">მიმდინარე სახელფასო პერიოდი: '+geoDate(st)+' – დღემდე ('+rows.length+' ჩანაწერი). ხელფასის დახურვის შემდეგ სია ახლიდან იწყება.</div>'+mk(rows.slice(0,300));
+  }
   if(d) d.innerHTML=mk(spList(["dispatch","return"]).slice(0,15));
 }
 function spRenderStock(){
