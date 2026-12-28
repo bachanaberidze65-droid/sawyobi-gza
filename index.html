@@ -631,6 +631,9 @@ section:not(.menuMode) > .appGridL{display:none}
 .spHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .spHead h2.sec{margin:0}
 .spHead input[type=date]{width:auto;min-height:42px;padding:6px 12px;border-radius:10px;font-weight:600}
+.spRsn{display:grid;gap:8px;margin-top:4px}
+.spRsnBtn{text-align:left;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:16px;font-weight:600;color:#333;cursor:pointer;font-family:inherit}
+.spRsnBtn.on{background:#a3281f;border-color:#a3281f;color:#fff}
 .spIco{width:30px;height:19px;vertical-align:-3px;color:#25272b}
 .spChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .spChip{padding:9px 14px;border-radius:22px;border:1px solid var(--line);background:#fff;color:var(--txt-2);font-size:14px;cursor:pointer}
@@ -1697,7 +1700,7 @@ section:not(.menuMode) > .appGridL{display:none}
         <div class="spQuick"><button type="button" onclick="spSetQty('spPQty',1)">1</button><button type="button" onclick="spSetQty('spPQty',2)">2</button><button type="button" onclick="spSetQty('spPQty',3)">3</button><button type="button" onclick="spSetQty('spPQty',4)">4</button><button type="button" onclick="spSetQty('spPQty',5)">5</button><button type="button" onclick="spSetQty('spPQty',8)">8</button><button type="button" onclick="spSetQty('spPQty',10)">10</button><button type="button" onclick="spSetQty('spPQty',12)">12</button><button type="button" onclick="spSetQty('spPQty',15)">15</button><button type="button" onclick="spSetQty('spPQty',20)">20</button></div>
         <div class="row" style="align-items:flex-start;margin-top:10px">
           <div class="grow" id="spGroupBox" style="display:none !important"><label class="f">ჯგუფი</label><select id="spPGroup"></select></div>
-          <div class="grow hidden" id="spReasonBox"><label class="f">დეფექტის მიზეზი</label><input type="text" id="spPReason" placeholder="არასავალდებულო"></div>
+          <div class="grow hidden" id="spReasonBox"><label class="f">დეფექტის მიზეზი <span style="color:#b3261e">*</span></label><div id="spRsnBtns" class="spRsn"></div><div id="spRsnExtra"></div><input type="text" id="spPReason" style="display:none"></div>
         </div>
         <div id="spSerBox" style="margin-top:12px"><div id="spPSerPrev" class="spSerPrev"></div><details class="spMore" id="spSerMore"><summary>✎ საწყისი ნომერი (პირველი გამოყენებისთვის)</summary><div class="row" style="align-items:flex-start;margin-top:8px"><div style="max-width:200px"><label class="f">საწყისი №</label><input type="text" id="spPStart" inputmode="numeric" placeholder="ავტომატური"></div><div class="grow"><label class="f">გამოტოვებული ნომრები</label><input type="text" id="spPSkip" placeholder="მაგ. 1975, 1980 (არასავალდებულო)"></div></div></details></div>
         <div id="spWkBox" class="hidden" style="margin-top:14px">
@@ -7157,7 +7160,7 @@ function spStock(){
 
 function spRefresh(){
   if(!me) return;
-  spFillSelects(); spRenderWorkers(); spRenderRecent(); spRenderStock(); spRenderHist(); spRenderSettings(); spRenderPay(); spRenderMat(); spFillOrd(); spRenderPlan(); spRenderInst(); spClrCount(); spRenderPicker(); spRenderSerials(); spSerPreview(); spRenderProdBtns();
+  spFillSelects(); spRenderWorkers(); spRenderRecent(); spRenderStock(); spRenderHist(); spRenderSettings(); spRenderPay(); spRenderMat(); spFillOrd(); spRenderPlan(); spRenderInst(); spClrCount(); spRenderPicker(); spRenderSerials(); spSerPreview(); spRenderProdBtns(); spRenderReason();
   if(typeof dashGroup!=="undefined"&&dashGroup==="septik"&&me.role==="director") renderDash("septik");
 }
 function spRender(v){
@@ -7466,7 +7469,11 @@ async function spSaveProd(){
   if(!pid||!spProducts[pid]){ show(msg,"აირჩიე პროდუქცია (თუ სია ცარიელია — დაამატე პარამეტრებში).","err"); return; }
   if(!(qty>0)){ show(msg,"რაოდენობა უნდა იყოს დადებითი მთელი რიცხვი.","err"); return; }
   const rec={type:spMode,date:date,productId:pid,productName:spProducts[pid].name,qty:qty,note:"",by:me.uid,at:TS};
-  if(spMode==="defect"){ rec.reason=$("#spPReason").value.trim(); }
+  if(spMode==="defect"){
+    spRsnSync(); rec.reason=$("#spPReason").value.trim();
+    if(!spRsnKind){ show(msg,"აირჩიე დეფექტის მიზეზი.","err"); return; }
+    if(!rec.reason){ show(msg,spRsnKind==="mins"?"მიუთითე რამდენი წუთი იყო დენი გათიშული.":spRsnKind==="neg"?"მონიშნე რომელი თანამშრომლის დაუდევრობით მოხდა.":"ჩაწერე მიზეზი.","err"); return; }
+  }
   else{
     const g=$("#spPGroup").value; if(g&&spGroups[g]) rec.groupId=g;
     const rate=num(spProducts[pid].rate);
@@ -7493,7 +7500,7 @@ async function spSaveProd(){
     }
     await db.ref().update(upd);
     show(msg,"შენახულია: "+rec.productName+" × "+qty+(plan&&plan.nums.length?" · № "+spCompact(plan.nums):""),"ok"); spFlash(msg);
-    $("#spPQty").value="1"; $("#spPReason").value=""; $("#spPStart").value=""; $("#spPSkip").value="";
+    $("#spPQty").value="1"; $("#spPReason").value=""; spRsnReset(); $("#spPStart").value=""; $("#spPSkip").value="";
   }catch(e){ show(msg,_permMsg(e),"err"); }
   finally{ b.disabled=false; }
 }
@@ -7868,6 +7875,35 @@ window.spHistExcel=()=>{
   XLSX.writeFile(wb,"septikebi-istoria-"+todayISO()+".xlsx");
 };
 
+
+
+/* ---- დეფექტის მიზეზი (სავალდებულო) ---- */
+const SP_RSN=[["power","ელექტრო ენერგიის გათიშვა სამართავ ბლოკში"],["mins","დენის გათიშვა (წუთების მითითებით)"],["neg","თანამშრომლის დაუდევრობა (ვინ — მონიშნე)"],["parts","სამართავის დეტალების მწყობრიდან გამოსვლა"],["other","სხვა მიზეზი"]];
+let spRsnKind="", spRsnMin="", spRsnTxt="", spNeg={};
+function spRsnText(){
+  if(spRsnKind==="power") return "ელექტრო ენერგიის გათიშვა სამართავ ბლოკში";
+  if(spRsnKind==="mins"){ const m=Math.round(num(spRsnMin)); return m>0?"დენის გათიშვა "+m+" წუთი":""; }
+  if(spRsnKind==="neg"){ const n=Object.keys(spNeg).filter(k=>spNeg[k]&&spEmps[k]).map(k=>spEmps[k].name); return n.length?"თანამშრომლის დაუდევრობა: "+n.join(", "):""; }
+  if(spRsnKind==="parts") return "სამართავის დეტალების მწყობრიდან გამოსვლა";
+  if(spRsnKind==="other") return String(spRsnTxt||"").trim();
+  return "";
+}
+function spRsnSync(){ const el=$("#spPReason"); if(el) el.value=spRsnText(); }
+window.spRsnPick=k=>{ spRsnKind=k; spRenderReason(true); };
+window.spRsnSetMin=v=>{ spRsnMin=v; const i=$("#spRsnMinIn"); if(i&&i.value!==String(v)) i.value=v; spRsnSync(); };
+window.spRsnTxtSet=v=>{ spRsnTxt=v; spRsnSync(); };
+window.spNegToggle=k=>{ spNeg[k]=!spNeg[k]; spRenderReason(true); };
+function spRsnReset(){ spRsnKind=""; spRsnMin=""; spRsnTxt=""; spNeg={}; spRenderReason(true); }
+function spRenderReason(force){
+  const b=$("#spRsnBtns"), x=$("#spRsnExtra"); if(!b||!x) return;
+  const ae=document.activeElement; if(!force&&ae&&(ae.id==="spRsnMinIn"||ae.id==="spRsnTxtIn")) return;
+  b.innerHTML=SP_RSN.map(([k,t])=>`<button type="button" class="spRsnBtn${spRsnKind===k?" on":""}" onclick="spRsnPick('${k}')">${esc(t)}</button>`).join("");
+  let h="";
+  if(spRsnKind==="mins") h=`<div class="spStepper" style="margin-top:10px"><input type="number" id="spRsnMinIn" min="1" step="1" inputmode="numeric" placeholder="წუთი" value="${esc(spRsnMin)}" oninput="spRsnSetMin(this.value)"></div><div class="spQuick">${[10,15,20,30,45,60,90,120].map(n=>`<button type="button" onclick="spRsnSetMin(${n})">${n}</button>`).join("")}</div>`;
+  else if(spRsnKind==="neg"){ const ids=spEmpIds(true); h=`<div class="spChips" style="margin-top:10px;gap:10px">`+(ids.map(k=>`<button type="button" class="spPerson${spNeg[k]?" on":""}" onclick="spNegToggle('${esc(k)}')"><span class="spAv">${spFace(spEmps[k].name,58)}<i class="spTick">✓</i></span><b>${esc(spEmps[k].name)}</b></button>`).join("")||'<span class="note">თანამშრომლები არ არის დამატებული</span>')+`</div>`; }
+  else if(spRsnKind==="other") h=`<input type="text" id="spRsnTxtIn" style="margin-top:10px" placeholder="ჩაწერე მიზეზი" value="${esc(spRsnTxt)}" oninput="spRsnTxtSet(this.value)">`;
+  x.innerHTML=h; spRsnSync();
+}
 
 /* ---- სწრაფი შეყვანა: ღილაკები, +/−, ფლეში ---- */
 window.spStep=(id,d)=>{ const el=$("#"+id); if(!el) return; const v=Math.max(1,(parseInt(el.value,10)||0)+d); el.value=v; el.dispatchEvent(new Event("input",{bubbles:true})); };
