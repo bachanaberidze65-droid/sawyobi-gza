@@ -7873,7 +7873,7 @@ function spFlash(el){ try{ if(el) el.scrollIntoView({block:"center",behavior:"sm
 /* ---- ძველი წარმოების ჩანაწერებზე ნომრების მიბმა (სავარაუდო) ---- */
 function spFillPlan(entries,units){
   const linked=new Set(units.filter(u=>u.producedEntryId).map(u=>u.producedEntryId));
-  const pool={}; units.filter(u=>!u.producedEntryId&&(u.legacyImport||u.legacyGap)&&/^\d+$/.test(String(u.serial))).forEach(u=>{ (pool[u.productId]=pool[u.productId]||[]).push(u); });
+  const pool={}; units.filter(u=>!u.producedEntryId&&u.status!=="skipped"&&/^\d+$/.test(String(u.serial))).forEach(u=>{ (pool[u.productId]=pool[u.productId]||[]).push(u); });
   Object.keys(pool).forEach(k=>pool[k].sort((a,b)=>parseInt(a.serial,10)-parseInt(b.serial,10)));
   const ents=entries.filter(e=>e.type==="production"&&!linked.has(e.id)&&num(e.qty)>0&&e.productId).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(num(a.at)-num(b.at)));
   const cur={}, plan=[], left={};
