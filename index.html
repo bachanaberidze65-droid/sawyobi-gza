@@ -7575,11 +7575,14 @@ function spRenderPay(){
   const simple=`<div class="tbl-wrap" style="border:none"><table><thead><tr><th>№</th><th>გვარი, სახელი</th><th class="num">ხელფასი</th><th class="num">პრემია</th><th class="num">გამომუშავებული</th><th class="num">ხელზე ასაღები</th></tr></thead><tbody>${
     d.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="num">${spPf(r.salary)}</td><td class="num">${spPf(r.bonus)}</td><td class="num">${spPf(r.earned)}</td><td class="num"><b>${spPf(r.net)}</b></td></tr>`).join("")}
     <tr><td colspan="2"><b>ჯამი</b></td><td class="num">${spPf(d.totals.salary)}</td><td class="num">${spPf(d.totals.bonus)}</td><td class="num">${spPf(d.totals.earned)}</td><td class="num"><b>${spPf(d.totals.net)}</b></td></tr></tbody></table></div>`;
+  const dailyCard=`<div class="card"><h3>ჩაშლილი გადანაწილება (დღეების მიხედვით)</h3><div class="tbl-wrap" style="border:none"><table><thead><tr><th>თარიღი</th><th class="num">რაოდ.</th><th class="num">ერთ. ფასი</th><th class="num">ჯამი</th>${d.rows.map(r=>`<th class="num" title="${esc(r.name)}">${esc(String(r.name).trim().split(/\s+/).pop())}</th>`).join("")}</tr></thead><tbody>${
+    d.days.map(day=>{const has=day.qty>0;return `<tr style="${has?"":"color:#aaa"}"><td>${geoDate(day.date)}</td><td class="num">${has?spPf(day.qty):""}</td><td class="num">${has?(day.rates.length===1?spPf(day.rates[0]):"სხვადასხვა"):""}</td><td class="num">${has?spPf(day.amount):""}</td>${d.rows.map(r=>`<td class="num">${day.shares[r.id]?spPf(day.shares[r.id]):""}</td>`).join("")}</tr>`}).join("")}
+    <tr><td><b>ჯამი</b></td><td class="num">${spPf(d.totals.qty)}</td><td></td><td class="num">${spPf(d.totals.amount)}</td>${d.rows.map(r=>`<td class="num"><b>${spPf(r.earned)}</b></td>`).join("")}</tr></tbody></table></div></div>`;
   let h="";
   if(!spPayFull()){
     h=`<div class="card"><div class="row"><div class="grow"><div class="note" style="margin:0">ამ თვეში (ცალი)</div><b style="font-size:20px">${spPf(d.totals.qty)}</b></div><div class="grow"><div class="note" style="margin:0">გამომუშავების ფონდი</div><b style="font-size:20px">${spPf(d.totals.amount)} ₾</b></div></div></div>
       <div class="card"><h3>სუფთა ხელფასი — დარიცხვების გარეშე</h3>${simple}<p class="note">გამომუშავებული = სეპტიკების ანაზღაურება, დღეების მიხედვით თანაბრად გადანაწილებული.</p></div>`;
-    body.innerHTML=h; return;
+    h+=dailyCard; body.innerHTML=h; return;
   }
   h+=`<div class="card"><div class="row"><div class="grow"><div class="note" style="margin:0">ცალი</div><b style="font-size:20px">${spPf(d.totals.qty)}</b></div><div class="grow"><div class="note" style="margin:0">ხელზე ასაღები</div><b style="font-size:20px">${spPf(d.totals.net)}</b></div><div class="grow"><div class="note" style="margin:0">დარიცხული</div><b style="font-size:20px">${spPf(d.totals.gross)}</b></div></div></div>`;
   if(d.unassigned.length) h+=`<div class="msg warn">⚠ ${d.unassigned.length} ჩანაწერს (${spPf(d.unassignedQty)} ცალი) არ აქვს მონიშნული მომუშავეები — ეს ცალები ხელფასში არ ითვლება.</div>`;
@@ -7588,9 +7591,7 @@ function spRenderPay(){
   h+=`<div class="card"><h3>${esc(spPayTitle(mk))}</h3><div class="tbl-wrap" style="border:none"><table><thead><tr><th>№</th><th>გვარი, სახელი</th><th>თანამდებობა</th><th class="num">სარგო (დარიც.)</th><th class="num">პრემია (დარიც.)</th><th class="num">ნამუშევარი (დარიც.)</th><th class="num">დარიცხული</th><th class="num">საშემოსავლო ${spPf(d.tax*100)}%</th><th class="num">ხელზე ასაღები</th></tr></thead><tbody>${
     d.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${r.position==="boss"?"უფროსი":"მუშა"}</td><td class="num">${spPf(r.salary*k)}</td><td class="num">${spPf(r.bonus*k)}</td><td class="num">${spPf(r.earned*k)}</td><td class="num">${spPf(r.gross)}</td><td class="num">${spPf(r.tax)}</td><td class="num"><b>${spPf(r.net)}</b></td></tr>`).join("")}
     <tr><td colspan="3"><b>ჯამი</b></td><td class="num">${spPf(d.totals.salary*k)}</td><td class="num">${spPf(d.totals.bonus*k)}</td><td class="num">${spPf(d.totals.earned*k)}</td><td class="num">${spPf(d.totals.gross)}</td><td class="num">${spPf(d.totals.tax)}</td><td class="num"><b>${spPf(d.totals.net)}</b></td></tr></tbody></table></div></div>`;
-  h+=`<div class="card"><h3>ჩაშლილი გადანაწილება (დღეების მიხედვით)</h3><div class="tbl-wrap" style="border:none"><table><thead><tr><th>თარიღი</th><th class="num">რაოდ.</th><th class="num">ერთ. ფასი</th><th class="num">ჯამი</th>${d.rows.map(r=>`<th class="num" title="${esc(r.name)}">${esc(String(r.name).trim().split(/\s+/).pop())}</th>`).join("")}</tr></thead><tbody>${
-    d.days.map(day=>{const has=day.qty>0;return `<tr style="${has?"":"color:#aaa"}"><td>${geoDate(day.date)}</td><td class="num">${has?spPf(day.qty):""}</td><td class="num">${has?(day.rates.length===1?spPf(day.rates[0]):"სხვადასხვა"):""}</td><td class="num">${has?spPf(day.amount):""}</td>${d.rows.map(r=>`<td class="num">${day.shares[r.id]?spPf(day.shares[r.id]):""}</td>`).join("")}</tr>`}).join("")}
-    <tr><td><b>ჯამი</b></td><td class="num">${spPf(d.totals.qty)}</td><td></td><td class="num">${spPf(d.totals.amount)}</td>${d.rows.map(r=>`<td class="num"><b>${spPf(r.earned)}</b></td>`).join("")}</tr></tbody></table></div></div>`;
+  h+=dailyCard;
   h+=`<div class="card"><h3>სუფთა ხელფასი — დარიცხვების გარეშე</h3>${simple}</div>`;
   body.innerHTML=h;
 }
