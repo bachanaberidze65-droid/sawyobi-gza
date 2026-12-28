@@ -1919,8 +1919,14 @@ section:not(.menuMode) > .appGridL{display:none}
         <div class="row"><button class="btn ghost" type="button" id="spFillPrev">🔍 წინასწარი ნახვა</button><button class="btn hidden" type="button" id="spFillRun">✓ მიბმა</button></div>
         <div id="spFillRep" style="margin-top:12px"></div>
       </div>
+      <div class="card" id="spAudCard">
+        <h3>5. ✅ ნომრების აუდიტი</h3>
+        <p class="note" style="margin:0 0 10px">ამოწმებს ყველა ნომერს და ჩანაწერს: განმეორებულ ნომრებს, ხვრელებს, გაცემულ ნომერს გაცემის გარეშე, პროდუქციას და ა.შ. გაუშვი გადმოტანის შემდეგ და დროდადრო.</p>
+        <div class="row"><button class="btn" type="button" id="spAudRun">✅ შემოწმება</button></div>
+        <div id="spAudRep" style="margin-top:12px"></div>
+      </div>
       <div class="card" id="spClrCard">
-        <h3>5. 🧹 ბაზის გასუფთავება</h3>
+        <h3>6. 🧹 ბაზის გასუფთავება</h3>
         <p class="note" style="margin:0 0 10px">შეგიძლია ნებისმიერ დროს გაასუფთაო სეპტიკების მონაცემები (მაგ. სატესტო გადმოტანის მერე). ჟურნალს და სხვა განყოფილებებს (საწყობი, ბლოკი, ბეტონი, კლიენტებისა და მძღოლების სია) არ ეხება.</p>
         <label class="f">რა წაიშალოს</label>
         <select id="spClrMode"><option value="imp">მხოლოდ ჟურნალიდან გადმოტანილი (ახალში ჩაწერილი დარჩება)</option><option value="all">ყველაფერი — გადმოტანილიც და ახალში შეყვანილიც (სატესტოც)</option></select>
@@ -7910,6 +7916,42 @@ window.spFillApply=async()=>{
   catch(err){ box.innerHTML='<div class="msg err">შეცდომა: '+esc(err&&err.message||err)+'</div>'; }
 };
 
+
+/* ---- ნომრების აუდიტი ---- */
+function spAudit(units,entries,products){
+  const R=[], num_=x=>/^\d+$/.test(String(x)), key=u=>String(parseInt(u.serial,10)||u.serial);
+  const lst=(a,f,n)=>a.slice(0,n||12).map(f).join(", ")+(a.length>(n||12)?" … (+"+(a.length-(n||12))+")":"");
+  const add=(level,title,items,f)=>R.push({level,title,count:items.length,detail:items.length?lst(items,f):""});
+  const by={}; units.forEach(u=>{ (by[key(u)]=by[key(u)]||[]).push(u); });
+  add(Object.keys(by).filter(k=>by[k].length>1).length?"bad":"ok","განმეორებული ნომრები",Object.keys(by).filter(k=>by[k].length>1),k=>k);
+  const nums=units.filter(u=>num_(u.serial)).map(u=>parseInt(u.serial,10)); const mx=nums.length?Math.max(...nums):0; const have=new Set(nums); const gaps=[]; for(let i=1;i<=mx;i++) if(!have.has(i)) gaps.push(i);
+  add(gaps.length?"warn":"ok","ხვრელები ნომრებში (1-დან ბოლო ნომრამდე)",gaps,x=>String(x).padStart(4,"0"));
+  const used=units.filter(u=>u.status==="dispatched"||u.status==="departed"||u.status==="installed");
+  add(used.filter(u=>!u.dispatchEntryId).length?"warn":"ok","გაცემული ნომერი გაცემის ჩანაწერის გარეშე",used.filter(u=>!u.dispatchEntryId),u=>u.serial);
+  add(used.filter(u=>u.dispatchEntryId&&!entries[u.dispatchEntryId]).length?"bad":"ok","გაცემული ნომერი, რომლის გაცემის ჩანაწერი აღარ არსებობს",used.filter(u=>u.dispatchEntryId&&!entries[u.dispatchEntryId]),u=>u.serial);
+  add(units.filter(u=>(u.status==="available"||u.status==="skipped")&&u.dispatchEntryId).length?"bad":"ok","საწყობში/გამოტოვებული ნომერი, რომელსაც გაცემა აქვს მიბმული",units.filter(u=>(u.status==="available"||u.status==="skipped")&&u.dispatchEntryId),u=>u.serial);
+  add(units.filter(u=>!u.productId||!products[u.productId]).length?"bad":"ok","ნომერი უცნობი პროდუქციით",units.filter(u=>!u.productId||!products[u.productId]),u=>u.serial);
+  add(units.filter(u=>u.producedEntryId&&!entries[u.producedEntryId]).length?"bad":"ok","ნომერი, რომლის წარმოების ჩანაწერი აღარ არსებობს",units.filter(u=>u.producedEntryId&&!entries[u.producedEntryId]),u=>u.serial);
+  const ids=Object.keys(entries);
+  const pm=ids.filter(id=>entries[id].type==="production").map(id=>({id,e:entries[id],n:units.filter(u=>u.producedEntryId===id&&u.status!=="skipped").length})).filter(x=>x.n>0&&x.n!==Math.round(num(x.e.qty)));
+  add(pm.length?"bad":"ok","წარმოების ჩანაწერი, სადაც ნომრების რაოდენობა ≠ ცალებს",pm,x=>x.e.date+" ("+x.n+" ≠ "+x.e.qty+")");
+  const dm=ids.filter(id=>entries[id].type==="dispatch").map(id=>({id,e:entries[id],n:units.filter(u=>u.dispatchEntryId===id).length})).filter(x=>x.n>Math.round(num(x.e.qty)));
+  add(dm.length?"bad":"ok","გაცემა, სადაც ნომრები მეტია ცალებზე",dm,x=>x.e.date+" "+(x.e.client||"")+" ("+x.n+" > "+x.e.qty+")");
+  const dl=ids.filter(id=>entries[id].type==="dispatch").map(id=>({id,e:entries[id],n:units.filter(u=>u.dispatchEntryId===id).length})).filter(x=>x.n<Math.round(num(x.e.qty)));
+  add(dl.length?"info":"ok","გაცემა, სადაც ნომრები ჯერ არ არის მითითებული (ან ნაწილობრივ)",dl,x=>x.e.date+" "+(x.e.client||"")+" ("+x.n+"/"+x.e.qty+")");
+  const st={}; units.forEach(u=>{ st[u.status]=(st[u.status]||0)+1; });
+  return {rows:R,total:units.length,max:mx,status:st};
+}
+window.spAuditRun=()=>{
+  const box=$("#spAudRep"); if(!box) return;
+  const ents={}; Object.keys(spEntries).forEach(k=>{ ents[k]=spEntries[k]; });
+  const r=spAudit(spUnitList(),ents,spProducts);
+  const ic={ok:"✅",warn:"⚠️",bad:"❌",info:"ℹ️"}, tl={available:"საწყობში",skipped:"გამოტოვებული",dispatched:"გაცემული",departed:"გასული",installed:"ჩაფლული"};
+  let h=`<div class="note" style="margin:0 0 8px">სულ ნომერი: <b>${r.total}</b> · ბოლო: <b>${r.max}</b> · `+Object.keys(r.status).map(k=>(tl[k]||k)+" "+r.status[k]).join(" · ")+`</div>`;
+  h+=r.rows.map(x=>`<div style="padding:8px 0;border-top:1px solid #e5e8ec">${ic[x.level]} ${esc(x.title)}${x.count?` — <b>${x.count}</b>`:""}${x.detail?`<div class="note mono" style="margin:4px 0 0;word-break:break-word">${esc(x.detail)}</div>`:""}</div>`).join("");
+  box.innerHTML=h;
+};
+
 /* ---- ეტაპი 6: სკანირებული დოკუმენტები (ადმინი ტვირთავს, ადმინი/ტანაადმინი/დირექტორი ხედავს) ---- */
 let spDocsMeta=[];
 const SP_DOC_MAX=8*1024*1024;
@@ -8392,7 +8434,7 @@ function spImpInit(){
     if(t.spimp!==undefined){ spImpPMap[t.spimp]=e.target.value; spImpRenderPreview(); }
     else if(t.spimpc!==undefined){ const n=spImpUnm[Number(t.spimpc)]; if(n!==undefined){ if(e.target.value) spImpCMap[n]=e.target.value; else delete spImpCMap[n]; spImpRenderPreview(); } } });
   $("#spClrRun").onclick=spClrRun; $("#spClrBakBtn").onclick=spBackup; ["#spClrMode","#spClrData","#spClrSet"].forEach(s=>$(s).onchange=spClrCount);
-  if($("#spFillPrev")){ $("#spFillPrev").onclick=spFillPreview; $("#spFillRun").onclick=spFillApply; } $("#spImpRun").onclick=spImpRun; $("#spImpVerify").onclick=spImpVerify; $("#spImpRelink").onclick=spImpRelink;
+  if($("#spAudRun")) $("#spAudRun").onclick=spAuditRun; if($("#spFillPrev")){ $("#spFillPrev").onclick=spFillPreview; $("#spFillRun").onclick=spFillApply; } $("#spImpRun").onclick=spImpRun; $("#spImpVerify").onclick=spImpVerify; $("#spImpRelink").onclick=spImpRelink;
 }
 /* ---- გასუფთავება / ბექაფი ---- */
 const SP_CLR_DATA={entries:()=>spEntries,matledger:()=>spLedger,units:()=>spUnits,schedules:()=>spSchedules,weekplans:()=>spWeekPlans,weekalloc:()=>spAllocs,closed:()=>spClosed,clientmeta:()=>spCliMeta};
