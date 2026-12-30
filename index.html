@@ -8285,11 +8285,22 @@ function lvImgToSig(file){
         x0=bx0*G; x1=Math.min(w-1,(bx1+1)*G-1); y0=by0*G; y1=Math.min(h-1,(by1+1)*G-1);
         for(let Y=0;Y<h;Y++) for(let X=0;X<w;X++){ if(X<x0||X>x1||Y<y0||Y>y1) al[Y*w+X]=0; } }
       if(x0<0||y0<0||x1-x0<8||y1-y0<4){ rej(new Error("ხელმოწერა ვერ ვიპოვე სურათზე. გადაიღე თეთრ ფურცელზე, კარგ განათებაზე, ახლოდან და მუქი კალმით.")); return; }
-      for(let i=0,p=0;p<N;i+=4,p++){ px[i]=18; px[i+1]=44; px[i+2]=110; px[i+3]=al[p]; }
+      // ნამდვილი მელნის ფერი: ფონის განათება ნორმალიზდება და ფერი იღება ხაზების ბირთვიდან
+      const nrm=new Float32Array(N), cand=[];
+      for(let Y=y0;Y<=y1;Y++) for(let X=x0;X<=x1;X++){ const p=Y*w+X, bg=Math.max(60,bgAt(X,Y)), k=255/bg, i=p*4; const nr=Math.min(255,px[i]*k), ng=Math.min(255,px[i+1]*k), nb=Math.min(255,px[i+2]*k), L=0.299*nr+0.587*ng+0.114*nb; nrm[p]=L; if(L<200&&al[p]>0) cand.push([L,nr,ng,nb]); }
+      if(!cand.length){ rej(new Error("ხელმოწერა ვერ ვიპოვე სურათზე.")); return; }
+      cand.sort((u,v)=>u[0]-v[0]); const core=cand.slice(0,Math.max(5,Math.round(cand.length*0.15)));
+      let cr=0,cg=0,cb=0,cl=0; core.forEach(t=>{ cl+=t[0]; cr+=t[1]; cg+=t[2]; cb+=t[3]; }); cl/=core.length; cr/=core.length; cg/=core.length; cb/=core.length;
+      const dk=0.88, inkR=Math.round(cr*dk), inkG=Math.round(cg*dk), inkB=Math.round(cb*dk), den=Math.max(40,255-cl);
+      for(let i=0,p=0;p<N;i+=4,p++){
+        let A=0; const X=p%w, Y=(p/w)|0;
+        if(X>=x0&&X<=x1&&Y>=y0&&Y<=y1&&al[p]>0){ const cov=Math.max(0,Math.min(1,(255-nrm[p])/den)); A=cov<0.2?0:Math.min(1,(cov-0.2)/0.55); }
+        px[i]=inkR; px[i+1]=inkG; px[i+2]=inkB; px[i+3]=Math.round(A*255);
+      }
       x.putImageData(d,0,0);
       const pad=6; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
-      const cw=x1-x0+1, ch=y1-y0+1, k=Math.min(450/cw,150/ch,1.5), ow=Math.max(1,Math.round(cw*k)), oh=Math.max(1,Math.round(ch*k));
-      const o=document.createElement("canvas"); o.width=ow; o.height=oh; o.getContext("2d").drawImage(c,x0,y0,cw,ch,0,0,ow,oh);
+      const cw=x1-x0+1, ch=y1-y0+1, k2=Math.min(600/cw,200/ch,1.6), ow=Math.max(1,Math.round(cw*k2)), oh=Math.max(1,Math.round(ch*k2));
+      const o=document.createElement("canvas"); o.width=ow; o.height=oh; const ox=o.getContext("2d"); ox.imageSmoothingQuality="high"; ox.drawImage(c,x0,y0,cw,ch,0,0,ow,oh);
       res(o.toDataURL("image/png"));
     };
     im.src=url;
@@ -8317,7 +8328,7 @@ function lvSigModal(cfg){
   $("#lvSigOk").onclick=async()=>{
     const vals={}; for(const f of (cfg.fields||[])){ vals[f.id]=$("#"+f.id).value.trim(); if(f.req&&!vals[f.id]){ show(msg,f.req,"err"); return; } }
     if(!dirty){ show(msg,"მოაწერე ხელი ველში ან ატვირთე ფოტო.","err"); return; }
-    const out=document.createElement("canvas"); out.width=450; out.height=150; out.getContext("2d").drawImage(cv,0,0,450,150);
+    const out=document.createElement("canvas"); out.width=600; out.height=200; out.getContext("2d").drawImage(cv,0,0,600,200);
     const sig=out.toDataURL("image/png");
     try{ await cfg.onOk(vals,sig); m.remove(); }catch(e){ show(msg,"ვერ შეინახა: "+(e.code||e.message),"err"); }
   };
