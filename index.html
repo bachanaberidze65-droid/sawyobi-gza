@@ -8255,22 +8255,40 @@ function lvImgToSig(file){
     im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error("სურათი ვერ გაიხსნა")); };
     im.onload=()=>{
       URL.revokeObjectURL(url);
-      const sc=Math.min(1,1200/Math.max(im.width,im.height)), w=Math.max(1,Math.round(im.width*sc)), h=Math.max(1,Math.round(im.height*sc));
+      const sc=Math.min(1,1200/Math.max(im.width,im.height)), w=Math.max(8,Math.round(im.width*sc)), h=Math.max(8,Math.round(im.height*sc));
       const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d"); x.drawImage(im,0,0,w,h);
-      const d=x.getImageData(0,0,w,h), px=d.data; let hist=new Array(256).fill(0);
-      for(let i=0;i<px.length;i+=4) hist[Math.round(0.299*px[i]+0.587*px[i+1]+0.114*px[i+2])]++;
-      // ფონის სიკაშკაშე — ყველაზე ხშირი ღია ტონი
-      let bg=255,best=0; for(let v=140;v<256;v++){ if(hist[v]>best){ best=hist[v]; bg=v; } }
-      const span=Math.max(40,bg-90); let x0=w,y0=h,x1=-1,y1=-1;
-      for(let i=0,p=0;i<px.length;i+=4,p++){
-        const lum=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2], a=Math.max(0,Math.min(255,Math.round((bg-12-lum)/span*255*1.4)));
-        px[i]=18; px[i+1]=44; px[i+2]=110; px[i+3]=a;
-        if(a>60){ const X=p%w, Y=(p/w)|0; if(X<x0)x0=X; if(X>x1)x1=X; if(Y<y0)y0=Y; if(Y>y1)y1=Y; }
+      const d=x.getImageData(0,0,w,h), px=d.data, N=w*h, lum=new Float32Array(N);
+      for(let i=0,p=0;p<N;i+=4,p++) lum[p]=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+      // ფონის სიკაშკაშის რუკა: ლოკალური მაქსიმუმი ბლოკებში (ჩრდილისა და არათანაბარი განათების გასათვალისწინებლად)
+      const B=Math.max(24,Math.round(Math.max(w,h)/28)), gw=Math.ceil(w/B), gh=Math.ceil(h/B), g=new Float32Array(gw*gh);
+      for(let by=0;by<gh;by++) for(let bx=0;bx<gw;bx++){ let mx=0; const ye=Math.min(h,(by+1)*B), xe=Math.min(w,(bx+1)*B); for(let yy=by*B;yy<ye;yy++){ const row=yy*w; for(let xx=bx*B;xx<xe;xx++){ const v=lum[row+xx]; if(v>mx) mx=v; } } g[by*gw+bx]=mx; }
+      const g2=new Float32Array(gw*gh); for(let by=0;by<gh;by++) for(let bx=0;bx<gw;bx++){ let sm=0,n=0; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const yy=by+dy, xx=bx+dx; if(yy>=0&&yy<gh&&xx>=0&&xx<gw){ sm+=g[yy*gw+xx]; n++; } } g2[by*gw+bx]=sm/n; }
+      const bgAt=(X,Y)=>{ const fx=Math.max(0,Math.min(gw-1,X/B-0.5)), fy=Math.max(0,Math.min(gh-1,Y/B-0.5)), x0=Math.floor(fx), y0=Math.floor(fy), x1=Math.min(gw-1,x0+1), y1=Math.min(gh-1,y0+1), tx=fx-x0, ty=fy-y0; return (g2[y0*gw+x0]*(1-tx)+g2[y0*gw+x1]*tx)*(1-ty)+(g2[y1*gw+x0]*(1-tx)+g2[y1*gw+x1]*tx)*ty; };
+      const mx=Math.round(w*0.025), my=Math.round(h*0.025), al=new Uint8Array(N), colC=new Uint32Array(w), rowC=new Uint32Array(h);
+      for(let Y=0;Y<h;Y++) for(let X=0;X<w;X++){
+        const p=Y*w+X; let a=0;
+        if(X>=mx&&X<w-mx&&Y>=my&&Y<h-my){ const bg=bgAt(X,Y); if(bg>70){ const r=lum[p]/bg; a=Math.max(0,Math.min(1,(0.84-r)/0.34)); a=Math.round(a*255); } }
+        al[p]=a; if(a>120){ colC[X]++; rowC[Y]++; }
       }
-      if(x1<0){ rej(new Error("ხელმოწერა ვერ ვიპოვე სურათზე. გადაიღე კარგ განათებაზე, თეთრ ფურცელზე.")); return; }
+      // ხელმოწერის უბნის პოვნა: ჩრდილები, კიდეები და მუქი ზოლები გამოირიცხება
+      const G=6, cw0=Math.ceil(w/G), ch0=Math.ceil(h/G), cell=new Uint8Array(cw0*ch0), cnt=new Uint16Array(cw0*ch0);
+      for(let Y=0;Y<h;Y++) for(let X=0;X<w;X++){ if(al[Y*w+X]>120) cnt[((Y/G)|0)*cw0+((X/G)|0)]++; }
+      for(let i=0;i<cell.length;i++) cell[i]=cnt[i]>=2?1:0;
+      const R=2, dil=new Uint8Array(cell.length);
+      for(let cy=0;cy<ch0;cy++) for(let cx=0;cx<cw0;cx++){ if(!cell[cy*cw0+cx]) continue; for(let dy=-R;dy<=R;dy++) for(let dx=-R;dx<=R;dx++){ const yy=cy+dy, xx=cx+dx; if(yy>=0&&yy<ch0&&xx>=0&&xx<cw0) dil[yy*cw0+xx]=1; } }
+      const lab=new Int32Array(cell.length), comps=[]; let nl=0;
+      for(let i0=0;i0<dil.length;i0++){ if(!dil[i0]||lab[i0]) continue; nl++; const st=[i0]; lab[i0]=nl; const cp={n:0,x0:1e9,y0:1e9,x1:-1,y1:-1,tb:false}; while(st.length){ const q=st.pop(), qy=(q/cw0)|0, qx=q%cw0; if(cell[q]){ cp.n++; if(qx<cp.x0)cp.x0=qx; if(qx>cp.x1)cp.x1=qx; if(qy<cp.y0)cp.y0=qy; if(qy>cp.y1)cp.y1=qy; } if(qx<=1||qy<=1||qx>=cw0-2||qy>=ch0-2) cp.tb=true; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const yy=qy+dy, xx=qx+dx; if(yy>=0&&yy<ch0&&xx>=0&&xx<cw0){ const t=yy*cw0+xx; if(dil[t]&&!lab[t]){ lab[t]=nl; st.push(t); } } } } comps.push(cp); }
+      const ok=comps.filter(cp=>{ if(cp.n<4) return false; const area=(cp.x1-cp.x0+1)*(cp.y1-cp.y0+1), fill=cp.n/area; if(fill>0.55&&area>cw0*ch0*0.03) return false; if(cp.tb&&area>cw0*ch0*0.06) return false; return true; }).sort((u,v)=>v.n-u.n);
+      let x0=-1,x1=-1,y0=-1,y1=-1;
+      if(ok.length){ const m0=ok[0]; let bx0=m0.x0,bx1=m0.x1,by0=m0.y0,by1=m0.y1; const ex=Math.max(4,Math.round((bx1-bx0)*0.25)), ey=Math.max(4,Math.round((by1-by0)*0.35));
+        ok.slice(1).forEach(cp=>{ if(cp.x1>=m0.x0-ex&&cp.x0<=m0.x1+ex&&cp.y1>=m0.y0-ey&&cp.y0<=m0.y1+ey&&cp.n>=6){ bx0=Math.min(bx0,cp.x0); bx1=Math.max(bx1,cp.x1); by0=Math.min(by0,cp.y0); by1=Math.max(by1,cp.y1); } });
+        x0=bx0*G; x1=Math.min(w-1,(bx1+1)*G-1); y0=by0*G; y1=Math.min(h-1,(by1+1)*G-1);
+        for(let Y=0;Y<h;Y++) for(let X=0;X<w;X++){ if(X<x0||X>x1||Y<y0||Y>y1) al[Y*w+X]=0; } }
+      if(x0<0||y0<0||x1-x0<8||y1-y0<4){ rej(new Error("ხელმოწერა ვერ ვიპოვე სურათზე. გადაიღე თეთრ ფურცელზე, კარგ განათებაზე, ახლოდან და მუქი კალმით.")); return; }
+      for(let i=0,p=0;p<N;i+=4,p++){ px[i]=18; px[i+1]=44; px[i+2]=110; px[i+3]=al[p]; }
       x.putImageData(d,0,0);
       const pad=6; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
-      const cw=x1-x0+1, ch=y1-y0+1, k=Math.min(450/cw,150/ch,1.5), ow=Math.round(cw*k), oh=Math.round(ch*k);
+      const cw=x1-x0+1, ch=y1-y0+1, k=Math.min(450/cw,150/ch,1.5), ow=Math.max(1,Math.round(cw*k)), oh=Math.max(1,Math.round(ch*k));
       const o=document.createElement("canvas"); o.width=ow; o.height=oh; o.getContext("2d").drawImage(c,x0,y0,cw,ch,0,0,ow,oh);
       res(o.toDataURL("image/png"));
     };
