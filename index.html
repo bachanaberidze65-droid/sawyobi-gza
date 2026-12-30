@@ -688,7 +688,7 @@ section:not(.menuMode) > .appGridL{display:none}
   <header>
     <div class="brand" id="brandHome" style="cursor:pointer"><img id="brandLogo" alt="გზა" src=""><span>საწყობი <span style="font-family:var(--mono);font-size:11px;font-weight:400;color:#8fd6c9;opacity:.85">v123</span></span></div>
     <div class="who">
-      <span id="uName"></span><span class="chip" id="uRole"></span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.25"><span style="display:flex;align-items:center;gap:10px"><span id="uName"></span><span class="chip" id="uRole"></span></span><span id="uHead" class="hidden" style="font-size:11.5px;color:#8fd6c9;margin-top:1px"></span></span>
       <button class="btn ghost sm hidden" id="btnSettings" style="border-color:#4a525e;color:#cfd5dc">⚙️ პარამეტრები</button>
       <button class="btn ghost sm" id="btnPw" style="border-color:#4a525e;color:#cfd5dc">პაროლი</button>
       <button class="btn ghost sm" id="btnOut" style="border-color:#4a525e;color:#cfd5dc">გასვლა</button>
@@ -1905,11 +1905,11 @@ section:not(.menuMode) > .appGridL{display:none}
         <div class="row" style="align-items:flex-end"><div style="max-width:160px"><label class="f">წელი</label><select id="lvYear" onchange="lvRenderList()"></select></div><div class="grow"><label class="f">თანამშრომელი</label><select id="lvFilt" onchange="lvRenderList()"></select></div><button class="btn ghost" type="button" onclick="lvExcel()">📥 Excel</button></div>
         <div id="lvList" style="margin-top:12px;overflow-x:auto"></div>
       </div>
-      <div class="card hidden" id="lvDelBox">
-        <h3>ხელმოწერა დირექტორის მაგივრად</h3>
-        <p class="note" style="margin:0 0 8px">აქ მითითებულ პირს შეუძლია დირექტორის მაგივრად შვებულებების დამტკიცება (ხელის მოწერა). ფორმაზე ჩაიწერება, რომ დამტკიცებულია დირექტორის მაგივრად. ხელმძღვანელის შეცვლისას ძველი ამოშალე და ახალი დაამატე.</p>
-        <div id="lvDelList"></div>
-        <div class="row" style="margin-top:10px;align-items:flex-end"><div class="grow"><select id="lvDelSel"></select></div><button class="btn" type="button" onclick="lvDelAdd()">➕ დამატება</button></div>
+      <div class="card hidden" id="lvSignerBox">
+        <h3>დირექტორის სახელი და ხელმოწერა ფორმებზე</h3>
+        <p class="note" style="margin:0 0 8px">ეს მონაცემები დაიბეჭდება დამტკიცებულ ფორმებზე. არ არის პროგრამაში ჩაშენებული, ნებისმიერ დროს შეგიძლია შეცვალო.</p>
+        <div id="lvSignerInfo" style="margin-bottom:10px"></div>
+        <button class="btn ghost" type="button" onclick="lvPad('')">✎ შეცვლა</button>
       </div>
       <div class="card">
         <h3>თანამშრომლები და ბალანსი</h3>
@@ -8046,35 +8046,20 @@ window.spAuditRun=()=>{
 
 /* ---- შვებულებები ---- */
 let lvEmps={}, lvList={}, lvKind="paid", lvEditId="", lvDaysManual=false;
-const lvView=()=>me&&(["admin","tanaadmini","bugalteri","director"].includes(me.role)||me.leaveDel);
+const lvView=()=>me&&(["admin","tanaadmini","bugalteri","director"].includes(me.role));
 const lvEff=r=>{ const st=r.status||"pending"; return st==="approved"&&!r.approvedBy?"pending":st; };
-const lvCanApprove=()=>me&&(["admin","tanaadmini","director"].includes(me.role)||me.leaveDel);
-const lvCanManageDel=()=>me&&["admin","tanaadmini","director"].includes(me.role);
-let lvDelegates={}, lvListening=false;
+const lvCanApprove=()=>me&&["admin","tanaadmini","director"].includes(me.role);
+let lvSigner={}, lvListening=false;
 function lvListen(){
   if(lvListening||!lvView()) return; lvListening=true;
   db.ref("leaveEmps").on("value",sn=>{ lvEmps=sn.val()||{}; lvRender(); },e=>console.warn("leaveEmps:",e&&e.code));
   db.ref("leaves").on("value",sn=>{ lvList=sn.val()||{}; lvRender(); },e=>console.warn("leaves:",e&&e.code));
 }
+function lvHeadShow(){ const h=$("#uHead"); if(!h) return; const t=lvSigner.head?"წარმოების ხელმძღვანელი: "+lvSigner.head:""; h.textContent=t; h.classList.toggle("hidden",!t); }
 function lvInit(){
   if(!me) return; lvListen();
-  db.ref("leaveSettings/delegates/"+me.uid).on("value",sn=>{
-    const v=!!sn.val(); if(v===!!me.leaveDel) return; me.leaveDel=v;
-    const b=document.querySelector('#navSrc button[data-v="spleave"]'), roleOk=["admin","tanaadmini","bugalteri","director"].includes(me.role);
-    if(b&&!roleOk) b.classList.toggle("hidden",!v);
-    if(!roleOk){ try{ buildGroupNav(); buildHome(); }catch(_){} }
-    if(v) lvListen(); lvRender();
-  },e=>{});
-  if(lvCanManageDel()) db.ref("leaveSettings/delegates").on("value",sn=>{ lvDelegates=sn.val()||{}; lvRenderDel(); },e=>console.warn("delegates:",e&&e.code));
+  if(lvCanApprove()) db.ref("leaveSettings/signer").on("value",sn=>{ lvSigner=sn.val()||{}; lvHeadShow(); lvRender(); },e=>console.warn("signer:",e&&e.code));
 }
-function lvRenderDel(){
-  const box=$("#lvDelBox"); if(!box) return; box.classList.toggle("hidden",!lvCanManageDel());
-  const ids=Object.keys(lvDelegates), sel=$("#lvDelSel");
-  $("#lvDelList").innerHTML=ids.length?ids.map(k=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #e5e8ec"><b style="flex:1">${esc((lvDelegates[k]&&lvDelegates[k].name)||(users[k]&&users[k].name)||k)}</b><button class="btn ghost sm" onclick="lvDelRemove('${k}')">✕ ამოშლა</button></div>`).join(""):'<p class="note" style="margin:6px 0">ჯერ არავინ არის მითითებული.</p>';
-  if(sel){ const cur=sel.value; sel.innerHTML='<option value="">— აირჩიე მომხმარებელი —</option>'+Object.keys(users||{}).filter(k=>users[k]&&users[k].active!==false&&!lvDelegates[k]).sort((a,b)=>String(users[a].name||"").localeCompare(String(users[b].name||""),"ka")).map(k=>`<option value="${esc(k)}">${esc(users[k].name||k)}</option>`).join(""); sel.value=cur; }
-}
-window.lvDelAdd=async()=>{ const k=$("#lvDelSel").value; if(!k||!lvCanManageDel()) return; try{ await db.ref("leaveSettings/delegates/"+k).set({name:(users[k]&&users[k].name)||"",by:me.uid,at:TS}); }catch(e){ alert("შეცდომა: "+(e.code||e.message)); } };
-window.lvDelRemove=async k=>{ if(!lvCanManageDel()||!confirm("ამოვშალო უფლებამოსილება: "+((lvDelegates[k]&&lvDelegates[k].name)||k)+"?")) return; try{ await db.ref("leaveSettings/delegates/"+k).remove(); }catch(e){ alert("შეცდომა: "+(e.code||e.message)); } };
 const lvCanWrite=()=>me&&["admin","tanaadmini","bugalteri"].includes(me.role);
 const LV_TYPES=[["paid","ანაზღაურებადი"],["unpaid","არაანაზღაურებადი"],["other","სხვა (Day Off)"]];
 const LV_MONTHS=["იანვარი","თებერვალი","მარტი","აპრილი","მაისი","ივნისი","ივლისი","აგვისტო","სექტემბერი","ოქტომბერი","ნოემბერი","დეკემბერი"];
@@ -8133,7 +8118,7 @@ window.lvSave=async()=>{
   const rec={empId,empName:e.name,dept:e.dept||"",pos:e.pos||"",type:lvKind,start,end,days,mode:$("#lvMode").value,balBefore:before,balAfter:after,status:"pending",by:me.uid,at:TS};
   const b=$("#lvSave"); b.disabled=true;
   try{
-    if(lvEditId){ rec.editedBy=me.uid; rec.editedAt=TS; const old=lvList[lvEditId]||{}; rec.by=old.by||me.uid; rec.at=old.at||TS; rec.status=old.status||"pending"; if(old.approvedBy){ rec.approvedSig=old.approvedSig||null; rec.approvedBy=old.approvedBy; rec.approvedByName=old.approvedByName||""; if(old.approvedProxy) rec.approvedProxy=true; rec.approvedAt=old.approvedAt||TS; } await db.ref("leaves/"+lvEditId).set(rec); }
+    if(lvEditId){ rec.editedBy=me.uid; rec.editedAt=TS; const old=lvList[lvEditId]||{}; rec.by=old.by||me.uid; rec.at=old.at||TS; rec.status=old.status||"pending"; if(old.approvedBy){ rec.approvedSig=old.approvedSig||null; rec.approvedBy=old.approvedBy; rec.approvedByName=old.approvedByName||""; rec.approvedSignerName=old.approvedSignerName||null; rec.approvedAt=old.approvedAt||TS; } await db.ref("leaves/"+lvEditId).set(rec); }
     else await db.ref("leaves").push(rec);
     show(msg,"✓ შეინახა: "+e.name+" · "+geoDate(start)+" – "+geoDate(end)+" · "+days+" დღე","ok"); lvReset();
   }catch(err){ show(msg,"შეცდომა: "+(err.code||err.message),"err"); }
@@ -8148,8 +8133,8 @@ window.lvDel=async id=>{ const r=lvList[id]; if(!r||!lvCanWrite()) return; if(!c
 window.lvSetStatus=async(id,st)=>{
   const r=lvList[id]; if(!r||!lvCanApprove()) return;
   const upd={}; upd["leaves/"+id+"/status"]=st;
-  if(st==="approved"){ upd["leaves/"+id+"/approvedSig"]=lvSigData||null; upd["leaves/"+id+"/approvedBy"]=me.uid; upd["leaves/"+id+"/approvedByName"]=me.name||""; upd["leaves/"+id+"/approvedProxy"]=(!["admin","tanaadmini","director"].includes(me.role)&&!!me.leaveDel)?true:null; upd["leaves/"+id+"/approvedAt"]=TS; }
-  else { upd["leaves/"+id+"/approvedBy"]=null; upd["leaves/"+id+"/approvedByName"]=null; upd["leaves/"+id+"/approvedAt"]=null; upd["leaves/"+id+"/approvedSig"]=null; upd["leaves/"+id+"/approvedProxy"]=null; }
+  if(st==="approved"){ upd["leaves/"+id+"/approvedSig"]=lvSigData||null; upd["leaves/"+id+"/approvedBy"]=me.uid; upd["leaves/"+id+"/approvedByName"]=me.name||""; upd["leaves/"+id+"/approvedSignerName"]=lvSigName||me.name||""; upd["leaves/"+id+"/approvedAt"]=TS; }
+  else { upd["leaves/"+id+"/approvedBy"]=null; upd["leaves/"+id+"/approvedByName"]=null; upd["leaves/"+id+"/approvedAt"]=null; upd["leaves/"+id+"/approvedSig"]=null; upd["leaves/"+id+"/approvedSignerName"]=null; }
   try{ await db.ref().update(upd); }catch(e){ alert("შეცდომა: "+(e.code||e.message)); }
 };
 function lvRows(){
@@ -8158,7 +8143,7 @@ function lvRows(){
 }
 function lvStatusCell(r){
   const st=lvEff(r), ap=lvCanApprove();
-  if(st==="approved") return `<span style="color:#14532d;font-weight:600">✓ დამტკიცებულია</span>${r.approvedAt?`<div class="note" style="margin:0">${esc(r.approvedByName||"")}${r.approvedProxy?" (დირექტორის მაგივრად)":""} · ${dstr(r.approvedAt)}</div>`:""}${ap?` <button class="btn ghost sm" onclick="if(confirm('დამტკიცება გაუქმდეს?'))lvSetStatus('${r.id}','pending')" title="დამტკიცების გაუქმება">↩</button>`:""}`;
+  if(st==="approved") return `<span style="color:#14532d;font-weight:600">✓ დამტკიცებულია</span>${r.approvedAt?`<div class="note" style="margin:0">${esc(r.approvedSignerName||r.approvedByName||"")} · ${dstr(r.approvedAt)}</div>`:""}${ap?` <button class="btn ghost sm" onclick="if(confirm('დამტკიცება გაუქმდეს?'))lvSetStatus('${r.id}','pending')" title="დამტკიცების გაუქმება">↩</button>`:""}`;
   if(st==="rejected") return `<span style="color:#b3261e;font-weight:600">✕ უარყოფილია</span>${ap?` <button class="btn ghost sm" onclick="lvSetStatus('${r.id}','pending')" title="დაბრუნება">↩</button>`:""}`;
   return ap?`<button class="btn sm" onclick="lvSign('${r.id}')">✍ ხელის მოწერა</button> <button class="btn ghost sm" onclick="if(confirm('უარვყო?'))lvSetStatus('${r.id}','rejected')">✕ უარყოფა</button>`:`<span style="color:#b36b00;font-weight:600">⏳ დასამტკიცებელია</span>`;
 }
@@ -8197,7 +8182,7 @@ function lvDashCard(){
   const rows=Object.keys(lvList).map(id=>({id,...lvList[id]})).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
   const pend=rows.filter(r=>lvEff(r)==="pending"), done=rows.filter(r=>lvEff(r)!=="pending").slice(0,8), tl=Object.fromEntries(LV_TYPES), ap=lvCanApprove();
   const line=(r,p)=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #e5e8ec"><div style="flex:1;min-width:220px"><b>${esc(r.empName||"")}</b> <span class="note" style="margin:0">${esc([r.dept,r.pos].filter(Boolean).join(" · "))}</span><div style="font-size:14px">${esc(tl[r.type]||r.type)} · ${lvFmtD(r.start)} – ${lvFmtD(r.end)} · <b>${esc(String(r.days))} დღე</b>${r.type==="paid"?` · ბალანსი შემდეგ: ${fmt(num(r.balAfter))}`:""}</div></div><div style="white-space:nowrap">${p&&ap?`<button class="btn sm" onclick="lvSign('${r.id}')">✍ ხელის მოწერა</button> <button class="btn ghost sm" onclick="if(confirm('უარვყო?'))lvSetStatus('${r.id}','rejected')">✕ უარყოფა</button>`:lvStatusCell(r)} <button class="btn ghost sm" onclick="lvPrint('${r.id}')" title="ფორმა / PDF">🖨</button></div></div>`;
-  return `<div class="dashCard" style="${pend.length?"border:2px solid #d98a2b":""}"><h3 style="margin:0 0 4px">🏖 შვებულებები${pend.length?` — <span style="color:#b36b00">დასამტკიცებელია: ${pend.length}</span>`:""}</h3>${pend.length?pend.map(r=>line(r,true)).join(""):'<p class="note" style="margin:6px 0">დასამტკიცებელი შვებულება არ არის.</p>'}${done.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">ბოლო ჩანაწერები (${done.length})</summary>${done.map(r=>line(r,false)).join("")}</details>`:""}</div>`;
+  return `<div class="dashCard" style="${pend.length?"border:2px solid #d98a2b":""}"><div style="float:right"><button class="btn ghost sm" onclick="lvPad('')" title="ფორმაზე დასაბეჭდი სახელი და ხელმოწერა">⚙ ხელმოწერა</button></div><h3 style="margin:0 0 4px">🏖 შვებულებები${pend.length?` — <span style="color:#b36b00">დასამტკიცებელია: ${pend.length}</span>`:""}</h3>${pend.length?pend.map(r=>line(r,true)).join(""):'<p class="note" style="margin:6px 0">დასამტკიცებელი შვებულება არ არის.</p>'}${done.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">ბოლო ჩანაწერები (${done.length})</summary>${done.map(r=>line(r,false)).join("")}</details>`:""}</div>`;
 }
 function lvRender(){
   try{ if(me&&me.role==="director"&&typeof dashGroup!=="undefined"&&dashGroup==="warehouse"&&!document.querySelector("#lvSigModal")) renderDash("warehouse"); }catch(_){}
@@ -8209,7 +8194,7 @@ function lvRender(){
   $("#lvFilt").innerHTML='<option value="">ყველა</option>'+ids.map(k=>`<option value="${esc(k)}">${esc(lvEmps[k].name)}</option>`).join(""); if(ids.includes(curF)) $("#lvFilt").value=curF;
   const ys=new Set([String(new Date().getFullYear())]); Object.keys(lvList).forEach(k=>ys.add(String(lvList[k].start).slice(0,4)));
   const cy=$("#lvYear").value||String(new Date().getFullYear()); $("#lvYear").innerHTML='<option value="">ყველა</option>'+Array.from(ys).sort().reverse().map(y=>`<option value="${y}">${y}</option>`).join(""); $("#lvYear").value=ys.has(cy)||cy===""?cy:String(new Date().getFullYear());
-  lvRenderForm(); lvRenderList(); lvRenderEmps(); lvRenderDel();
+  lvRenderForm(); lvRenderList(); lvRenderEmps(); lvRenderSigner();
   if(!$("#lvESince").value) $("#lvESince").value=new Date().getFullYear();
 }
 window.lvExcel=()=>{
@@ -8240,20 +8225,26 @@ window.lvPrint=id=>{
   <table><tr><th style="width:38%">დასაქმებულის სახელი, გვარი</th><td>${esc(r.empName||"")}</td></tr><tr><th>დეპარტამენტი</th><td>${esc(r.dept||"")}</td></tr><tr><th>პოზიცია</th><td>${esc(r.pos||"")}</td></tr></table>
   <table><tr><th>შვებულების ტიპი</th><th class="c">ანაზღაურებადი</th><th class="c">არაანაზღაურებადი</th><th class="c">სხვა (Day Off)</th></tr><tr><th>შვებულების ტიპი</th><td class="c">${mark("paid")}</td><td class="c">${mark("unpaid")}</td><td class="c">${mark("other")}</td></tr></table>
   <table><tr><th>შვებულების ხანგრძლივობა:</th><th class="c">დაწყების თარიღი</th><th class="c">დასრულების თარიღი</th><th class="c">დღეების ოდენობა</th><th class="c">ბალანსი</th></tr><tr><th>შვებულების ხანგრძლივობა:</th><td class="c">${lvFmtD(r.start)}</td><td class="c">${lvFmtD(r.end)}</td><td class="c">${esc(String(r.days))}</td><td class="c">${r.type==="paid"?fmt(num(r.balAfter)):""}</td></tr></table>
-  <div class="sig"><div>დასაქმებული<span></span></div><div>დირექტორი<div style="position:relative">${r.approvedSig&&lvEff(r)==='approved'?`<img src="${r.approvedSig}" style="position:absolute;left:10px;bottom:2px;height:64px">`:""}<span></span></div>${lvEff(r)==='approved'&&r.approvedAt?`<div style="margin-top:6px;font-size:12px;color:#14532d">დამტკიცებულია${r.approvedProxy?" დირექტორის მაგივრად":""}: ${esc(r.approvedByName||"")} · ${dstr(r.approvedAt)}</div>`:""}</div></div>
+  <div class="sig"><div>დასაქმებული<span></span></div><div>${"დირექტორი"}<div style="position:relative">${r.approvedSig&&lvEff(r)==='approved'?`<img src="${r.approvedSig}" style="position:absolute;left:10px;bottom:2px;height:64px">`:""}<span></span></div>${lvEff(r)==='approved'&&r.approvedAt?`<div style="margin-top:6px;font-size:12px;color:#14532d">${esc(r.approvedSignerName||r.approvedByName||"")}<br>დამტკიცებულია: ${dstr(r.approvedAt)}</div>`:""}</div></div>
   <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
   w.document.close();
 };
 
 
 /* ---- ხელმოწერის დაფა ---- */
-let lvSigData="", lvSigSaved="", lvSigLoaded=false, lvSigId="";
-async function lvSigLoad(){ if(lvSigLoaded||!me) return; try{ const sn=await db.ref("leaveSigs/"+me.uid).once("value"); lvSigSaved=sn.val()||""; }catch(e){ console.warn("leaveSigs:",e&&e.code); } lvSigLoaded=true; }
-window.lvSign=async id=>{
-  const r=lvList[id]; if(!r||!lvCanApprove()) return; lvSigId=id; await lvSigLoad();
-  let m=$("#lvSigModal"); if(m) m.remove();
+let lvSigData="", lvSigName="";
+window.lvSign=id=>{
+  const r=lvList[id]; if(!r||!lvCanApprove()) return;
+  if(lvSigner.sig&&lvSigner.name){
+    if(!confirm("დავამტკიცო შვებულება ხელმოწერით: "+lvSigner.name+"?\n"+(r.empName||"")+" · "+lvFmtD(r.start)+" – "+lvFmtD(r.end)+" · "+r.days+" დღე")) return;
+    lvSigData=lvSigner.sig; lvSigName=lvSigner.name; lvSetStatus(id,"approved").then(()=>{ lvSigData=""; lvSigName=""; });
+  } else lvPad(id);
+};
+window.lvPad=id=>{
+  if(!lvCanApprove()) return;
+  const r=id?lvList[id]:null; let m=$("#lvSigModal"); if(m) m.remove();
   m=document.createElement("div"); m.id="lvSigModal"; m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
-  m.innerHTML=`<div style="background:#fff;border-radius:16px;padding:18px;width:min(560px,100%);box-shadow:0 10px 40px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">✍ ხელის მოწერა და დამტკიცება</h3><p class="note" style="margin:0 0 10px">${esc(r.empName||"")} · ${lvFmtD(r.start)} – ${lvFmtD(r.end)} · ${esc(String(r.days))} დღე</p><canvas id="lvSigCv" width="900" height="300" style="width:100%;height:auto;aspect-ratio:3/1;border:1px dashed #9aa5b1;border-radius:10px;background:#fafbfc;touch-action:none;cursor:crosshair"></canvas><label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="lvSigKeep" checked> დამახსოვრება შემდეგი დამტკიცებებისთვის</label><div class="msg hidden" id="lvSigMsg" style="margin-top:8px"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="lvSigOk">✓ დამტკიცება</button><button class="btn ghost" type="button" id="lvSigClr">გასუფთავება</button><button class="btn ghost" type="button" id="lvSigNo">გაუქმება</button></div></div>`;
+  m.innerHTML=`<div style="background:#fff;border-radius:16px;padding:18px;width:min(560px,100%);box-shadow:0 10px 40px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">✍ დირექტორის ხელმოწერა ფორმებზე</h3><p class="note" style="margin:0 0 10px">${r?esc(r.empName||"")+" · "+lvFmtD(r.start)+" – "+lvFmtD(r.end)+" · "+esc(String(r.days))+" დღე<br>":""}ეს სახელი და ხელმოწერა დაიბეჭდება ფორმებზე დირექტორის ადგილას. მათი შეცვლა ნებისმიერ დროს შეიძლება (მაგ. ხელმძღვანელის ცვლილებისას).</p><label class="f">დირექტორი — სახელი, გვარი</label><input type="text" id="lvSgName" value="${esc(lvSigner.name||"")}" style="margin-bottom:10px"><label class="f">წარმოების ხელმძღვანელი — სახელი, გვარი (ჩანს ზედა ზოლში დირექტორის ქვეშ)</label><input type="text" id="lvSgHead" value="${esc(lvSigner.head||"")}" style="margin-bottom:10px"><canvas id="lvSigCv" width="900" height="300" style="width:100%;height:auto;aspect-ratio:3/1;border:1px dashed #9aa5b1;border-radius:10px;background:#fafbfc;touch-action:none;cursor:crosshair"></canvas><div class="msg hidden" id="lvSigMsg" style="margin-top:8px"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="lvSigOk">${r?"✓ შენახვა და დამტკიცება":"✓ შენახვა"}</button><button class="btn ghost" type="button" id="lvSigClr">გასუფთავება</button><button class="btn ghost" type="button" id="lvSigNo">გაუქმება</button></div></div>`;
   document.body.appendChild(m);
   const cv=$("#lvSigCv"), cx=cv.getContext("2d"); cx.lineWidth=5; cx.lineCap="round"; cx.lineJoin="round"; cx.strokeStyle="#12306b";
   let drawing=false, dirty=false, lx=0, ly=0;
@@ -8261,17 +8252,25 @@ window.lvSign=async id=>{
   cv.onpointerdown=e=>{ drawing=true; dirty=true; [lx,ly]=pos(e); cv.setPointerCapture(e.pointerId); cx.beginPath(); cx.arc(lx,ly,2.5,0,6.3); cx.fillStyle="#12306b"; cx.fill(); e.preventDefault(); };
   cv.onpointermove=e=>{ if(!drawing) return; const [x,y]=pos(e); cx.beginPath(); cx.moveTo(lx,ly); cx.lineTo(x,y); cx.stroke(); lx=x; ly=y; e.preventDefault(); };
   cv.onpointerup=cv.onpointercancel=()=>{ drawing=false; };
-  if(lvSigSaved){ const im=new Image(); im.onload=()=>{ cx.drawImage(im,0,0,cv.width,cv.height); }; im.src=lvSigSaved; dirty=true; }
+  if(lvSigner.sig){ const im=new Image(); im.onload=()=>{ cx.drawImage(im,0,0,cv.width,cv.height); }; im.src=lvSigner.sig; dirty=true; }
   $("#lvSigClr").onclick=()=>{ cx.clearRect(0,0,cv.width,cv.height); dirty=false; };
   $("#lvSigNo").onclick=()=>m.remove();
   $("#lvSigOk").onclick=async()=>{
-    const msg=$("#lvSigMsg"); if(!dirty){ show(msg,"ჯერ მოაწერე ხელი ველში.","err"); return; }
+    const msg=$("#lvSigMsg"), name=$("#lvSgName").value.trim();
+    if(!name){ show(msg,"ჩაწერე სახელი და გვარი.","err"); return; }
+    if(!dirty){ show(msg,"მოაწერე ხელი ველში.","err"); return; }
     const out=document.createElement("canvas"); out.width=450; out.height=150; out.getContext("2d").drawImage(cv,0,0,450,150);
-    lvSigData=out.toDataURL("image/png");
-    try{ if($("#lvSigKeep").checked&&lvSigData!==lvSigSaved){ await db.ref("leaveSigs/"+me.uid).set(lvSigData); lvSigSaved=lvSigData; } }catch(e){ console.warn("leaveSigs save:",e&&e.code); }
-    await lvSetStatus(lvSigId,"approved"); lvSigData=""; m.remove();
+    const sig=out.toDataURL("image/png");
+    try{ const head=$("#lvSgHead").value.trim(); await db.ref("leaveSettings/signer").set({name,sig,head,by:me.uid,at:TS}); }catch(e){ show(msg,"ვერ შეინახა: "+(e.code||e.message),"err"); return; }
+    lvSigner={name,sig,head:$("#lvSgHead").value.trim()}; lvHeadShow();
+    if(id){ lvSigData=sig; lvSigName=name; await lvSetStatus(id,"approved"); lvSigData=""; lvSigName=""; }
+    m.remove(); lvRender();
   };
 };
+function lvRenderSigner(){
+  const box=$("#lvSignerBox"); if(!box) return; box.classList.toggle("hidden",!lvCanApprove());
+  const d=$("#lvSignerInfo"); if(d) d.innerHTML=lvSigner.sig?`<img src="${lvSigner.sig}" style="height:56px;vertical-align:middle;margin-right:10px"><b>${esc(lvSigner.name||"")}</b>`:'<span class="note">ჯერ არ არის მითითებული.</span>';
+}
 
 /* ---- ეტაპი 6: სკანირებული დოკუმენტები (ადმინი ტვირთავს, ადმინი/ტანაადმინი/დირექტორი ხედავს) ---- */
 let spDocsMeta=[];
