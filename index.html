@@ -1914,7 +1914,7 @@ section:not(.menuMode) > .appGridL{display:none}
       <div class="card">
         <h3>თანამშრომლები და ბალანსი</h3>
         <p class="note" style="margin:0 0 10px">ბალანსი = საწყისი ბალანსი + წლიური შვებულება (ყოველ წელს) − გამოყენებული ანაზღაურებადი დღეები (დამტკიცებული).</p>
-        <div id="lvEmpList"></div>
+        <div id="lvEmpList" style="overflow-x:auto"></div>
         <details class="spMore" id="lvEmpAddBox"><summary>➕ ახალი თანამშრომელი</summary>
           <div class="row" style="align-items:flex-start;margin-top:8px"><div class="grow"><label class="f">სახელი, გვარი</label><input type="text" id="lvEName"></div><div class="grow"><label class="f">დეპარტამენტი</label><input type="text" id="lvEDept"></div><div class="grow"><label class="f">პოზიცია</label><input type="text" id="lvEPos"></div></div>
           <div class="row" style="align-items:flex-start;margin-top:8px"><div style="max-width:200px"><label class="f">წლიური შვებულება (დღე)</label><input type="number" id="lvEAnnual" value="24" min="0" inputmode="numeric"></div><div style="max-width:200px"><label class="f">საწყისი ბალანსი (დღე)</label><input type="number" id="lvEOpen" value="0" inputmode="numeric"></div><div style="max-width:140px"><label class="f">აღრიცხვა წლიდან</label><input type="number" id="lvESince" inputmode="numeric"></div></div>
@@ -8159,7 +8159,7 @@ function lvRenderList(){
 function lvRenderEmps(){
   const box=$("#lvEmpList"); if(!box) return;
   const ids=Object.keys(lvEmps).sort((a,b)=>String(lvEmps[a].name).localeCompare(String(lvEmps[b].name),"ka")), y=new Date().getFullYear(), w=lvCanWrite();
-  box.innerHTML=ids.length?'<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:#666"><th style="padding:6px 4px">თანამშრომელი</th><th>დეპარტამენტი / პოზიცია</th><th style="text-align:right">წლიური</th><th>ხელმოწერა</th><th style="text-align:right">ბალანსი '+y+'</th><th></th></tr>'+ids.map(k=>{ const e=lvEmps[k], b=lvBalance(k,y); return `<tr style="border-top:1px solid #e5e8ec"><td style="padding:8px 4px"><b>${esc(e.name)}</b></td><td>${esc([e.dept,e.pos].filter(Boolean).join(" · "))}</td><td style="text-align:right">${e.annual===undefined?24:esc(String(e.annual))}</td><td>${e.sig?`<img src="${e.sig}" style="height:30px;vertical-align:middle">${w?` <button class="btn ghost sm" onclick="lvEmpSigDel('${k}')" title="ხელმოწერის წაშლა">✕</button>`:""}`:(w?`<button class="btn ghost sm" onclick="lvEmpSig('${k}')">✍ დამატება</button>`:"<span class=\"note\">—</span>")}${e.sig&&w?` <button class="btn ghost sm" onclick="lvEmpSig('${k}')">✎</button>`:""}</td><td style="text-align:right"><b style="color:${b<0?"#b3261e":"#14532d"}">${fmt(b)}</b></td><td style="white-space:nowrap">${w?`<button class="btn ghost sm" onclick="lvEmpEdit('${k}')">✎</button> <button class="btn ghost sm" onclick="lvEmpDel('${k}')">✕</button>`:""}</td></tr>`; }).join("")+'</table>':'<p class="note">თანამშრომლები ჯერ არ არის დამატებული.</p>';
+  box.innerHTML=ids.length?'<table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px"><tr style="text-align:left;color:#666"><th style="padding:6px 4px">თანამშრომელი</th><th>დეპარტამენტი / პოზიცია</th><th style="text-align:right">წლიური</th><th>ხელმოწერა</th><th style="text-align:right">ბალანსი '+y+'</th><th></th></tr>'+ids.map(k=>{ const e=lvEmps[k], b=lvBalance(k,y); return `<tr style="border-top:1px solid #e5e8ec"><td style="padding:8px 4px"><b>${esc(e.name)}</b></td><td>${esc([e.dept,e.pos].filter(Boolean).join(" · "))}</td><td style="text-align:right">${e.annual===undefined?24:esc(String(e.annual))}</td><td>${e.sig?`<img src="${e.sig}" style="height:30px;max-width:110px;object-fit:contain;vertical-align:middle">${w?` <button class="btn ghost sm" onclick="lvEmpSigDel('${k}')" title="ხელმოწერის წაშლა">✕</button>`:""}`:(w?`<button class="btn ghost sm" onclick="lvEmpSig('${k}')">✍ დამატება</button>`:"<span class=\"note\">—</span>")}${e.sig&&w?` <button class="btn ghost sm" onclick="lvEmpSig('${k}')">✎</button>`:""}</td><td style="text-align:right"><b style="color:${b<0?"#b3261e":"#14532d"}">${fmt(b)}</b></td><td style="white-space:nowrap">${w?`<button class="btn ghost sm" onclick="lvEmpEdit('${k}')">✎</button> <button class="btn ghost sm" onclick="lvEmpDel('${k}')">✕</button>`:""}</td></tr>`; }).join("")+'</table>':'<p class="note">თანამშრომლები ჯერ არ არის დამატებული.</p>';
   const add=$("#lvEmpAddBox"); if(add) add.style.display=w?"":"none";
 }
 let lvEmpEditId="";
@@ -8211,6 +8211,7 @@ window.lvPrint=id=>{
   const mark=t=>r.type===t?"კი":"";
   const w=window.open("","_blank"); if(!w){ alert("ბრაუზერმა ფანჯარა დაბლოკა. დაუშვი pop-up და სცადე ხელახლა."); return; }
   w.document.write(`<!doctype html><html lang="ka"><head><meta charset="utf-8"><title>შვებულების მოთხოვნის ფორმა</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   @page{size:A4;margin:20mm 18mm}
   *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font-family:'Sylfaen','Noto Sans Georgian','DejaVu Sans',Arial,sans-serif;color:#111;font-size:14px}
@@ -8304,7 +8305,11 @@ function lvImgToSig(file){
       x.putImageData(d,0,0);
       const pad=6; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
       const cw=x1-x0+1, ch=y1-y0+1, k2=Math.min(600/cw,200/ch,1.6), ow=Math.max(1,Math.round(cw*k2)), oh=Math.max(1,Math.round(ch*k2));
-      const o=document.createElement("canvas"); o.width=ow; o.height=oh; const ox=o.getContext("2d"); ox.imageSmoothingQuality="high"; ox.drawImage(c,x0,y0,cw,ch,0,0,ow,oh);
+      const o=document.createElement("canvas"); const rot=ch>cw*1.25;
+      if(rot){ o.width=oh; o.height=ow; } else { o.width=ow; o.height=oh; }
+      const ox=o.getContext("2d"); ox.imageSmoothingQuality="high";
+      if(rot){ ox.translate(o.width,0); ox.rotate(Math.PI/2); }
+      ox.drawImage(c,x0,y0,cw,ch,0,0,ow,oh);
       res(o.toDataURL("image/png"));
     };
     im.src=url;
@@ -8315,7 +8320,7 @@ function lvSigModal(cfg){
   let m=$("#lvSigModal"); if(m) m.remove();
   m=document.createElement("div"); m.id="lvSigModal"; const mob=window.matchMedia("(max-width:700px)").matches; m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:"+(mob?"stretch":"center")+";justify-content:center;padding:"+(mob?"0":"12px")+";overflow:auto";
   const fl=(cfg.fields||[]).map(f=>`<label class="f">${esc(f.label)}</label><input type="text" id="${f.id}" value="${esc(f.value||"")}" placeholder="${esc(f.ph||"")}" style="margin-bottom:10px">`).join("");
-  m.innerHTML=`<div style="background:#fff;${mob?"border-radius:0;width:100%;min-height:100%;display:flex;flex-direction:column;padding:12px":"border-radius:16px;width:min(620px,100%);padding:18px"};box-shadow:0 10px 40px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">${esc(cfg.title)}</h3><p class="note" style="margin:0 0 8px">${cfg.note||""}</p>${fl}<canvas id="lvSigCv" style="width:100%;${mob?"flex:1;min-height:220px":"height:230px"};border:1px dashed #9aa5b1;border-radius:10px;background:#fafbfc;touch-action:none;cursor:crosshair;display:block"></canvas><p class="note" style="margin:6px 0 0">${mob?"ხელმოწერა ჩაწერე თითით ველში (ტელეფონი დააბრუნე ჰორიზონტალურად, თუ გინდა მეტი ადგილი). ":""}ან ატვირთე ფურცელზე მოწერილის ფოტო.</p><div class="msg hidden" id="lvSigMsg" style="margin-top:8px"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="lvSigOk">${esc(cfg.okLabel||"✓ შენახვა")}</button><button class="btn ghost" type="button" id="lvSigUp">📷 ფოტოს ატვირთვა</button><button class="btn ghost" type="button" id="lvSigClr">გასუფთავება</button><button class="btn ghost" type="button" id="lvSigNo">გაუქმება</button></div><input type="file" id="lvSigFile" accept="image/*" style="display:none"></div>`;
+  m.innerHTML=`<div style="background:#fff;${mob?"border-radius:0;width:100%;min-height:100%;display:flex;flex-direction:column;padding:12px":"border-radius:16px;width:min(620px,100%);padding:18px"};box-shadow:0 10px 40px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">${esc(cfg.title)}</h3><p class="note" style="margin:0 0 8px">${cfg.note||""}</p>${fl}<canvas id="lvSigCv" style="width:100%;${mob?"flex:1;min-height:220px":"height:230px"};border:1px dashed #9aa5b1;border-radius:10px;background:#fafbfc;touch-action:none;cursor:crosshair;display:block"></canvas><p class="note" style="margin:6px 0 0">${mob?"ხელმოწერა ჩაწერე თითით ველში (ტელეფონი დააბრუნე ჰორიზონტალურად, თუ გინდა მეტი ადგილი). ":""}ან ატვირთე ფურცელზე მოწერილის ფოტო.</p><div class="msg hidden" id="lvSigMsg" style="margin-top:8px"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="lvSigOk">${esc(cfg.okLabel||"✓ შენახვა")}</button><button class="btn ghost" type="button" id="lvSigUp">📷 ფოტოს ატვირთვა</button><button class="btn ghost" type="button" id="lvSigRot" title="ხელმოწერის 90° დატრიალება">↻ დატრიალება</button><button class="btn ghost" type="button" id="lvSigClr">გასუფთავება</button><button class="btn ghost" type="button" id="lvSigNo">გაუქმება</button></div><input type="file" id="lvSigFile" accept="image/*" style="display:none"></div>`;
   document.body.appendChild(m);
   const cv=$("#lvSigCv"), msg=$("#lvSigMsg"), dpr=Math.min(2.5,window.devicePixelRatio||1); { const rc=cv.getBoundingClientRect(); cv.width=Math.max(300,Math.round(rc.width*dpr)); cv.height=Math.max(150,Math.round(rc.height*dpr)); } const cx=cv.getContext("2d"); cx.lineWidth=4.6*dpr; cx.lineCap="round"; cx.lineJoin="round"; cx.strokeStyle="#1537a8";
   let drawing=false, dirty=false, lx=0, ly=0;
@@ -8328,6 +8333,12 @@ function lvSigModal(cfg){
   $("#lvSigUp").onclick=()=>$("#lvSigFile").click();
   $("#lvSigFile").onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; hide(msg); try{ put(await lvImgToSig(f)); }catch(err){ show(msg,err.message||"შეცდომა","err"); } e.target.value=""; };
   $("#lvSigClr").onclick=()=>{ cx.clearRect(0,0,cv.width,cv.height); dirty=false; };
+  $("#lvSigRot").onclick=()=>{
+    const id1=cx.getImageData(0,0,cv.width,cv.height).data; let a0=cv.width,b0=cv.height,a1=-1,b1=-1;
+    for(let Y=0;Y<cv.height;Y++) for(let X=0;X<cv.width;X++){ if(id1[(Y*cv.width+X)*4+3]>40){ if(X<a0)a0=X; if(X>a1)a1=X; if(Y<b0)b0=Y; if(Y>b1)b1=Y; } }
+    if(a1<0) return; const cw1=a1-a0+1, ch1=b1-b0+1, t=document.createElement("canvas"); t.width=ch1; t.height=cw1; const tx=t.getContext("2d"); tx.translate(ch1,0); tx.rotate(Math.PI/2); tx.drawImage(cv,a0,b0,cw1,ch1,0,0,cw1,ch1);
+    cx.clearRect(0,0,cv.width,cv.height); const k=Math.min(cv.width*0.94/t.width,cv.height*0.9/t.height,3); cx.drawImage(t,(cv.width-t.width*k)/2,(cv.height-t.height*k)/2,t.width*k,t.height*k); dirty=true;
+  };
   $("#lvSigNo").onclick=()=>m.remove();
   $("#lvSigOk").onclick=async()=>{
     const vals={}; for(const f of (cfg.fields||[])){ vals[f.id]=$("#"+f.id).value.trim(); if(f.req&&!vals[f.id]){ show(msg,f.req,"err"); return; } }
