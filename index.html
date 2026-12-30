@@ -93,6 +93,8 @@ nav button.on{color:#fff;border-left-color:var(--seal);background:rgba(0,0,0,.22
 .navGroupTitle .navGroupIc{width:28px;height:28px;flex:0 0 28px;display:inline-flex;align-items:center;justify-content:center}
 .navGroupTitle .navGroupIc svg{width:28px;height:28px}
 .homeCardSys{opacity:.85}
+@media(max-width:700px){#v-spleave input[type=date],#v-spleave input[type=number],#v-spleave input[type=text],#v-spleave select{width:100%;max-width:none !important;min-height:44px}#v-spleave .row{flex-direction:column;align-items:stretch !important;gap:10px}#v-spleave .row>div{max-width:none !important;width:100%}#v-spleave .btn{min-height:44px}#v-spleave .card{padding:14px}}
+.lvCard{border:1px solid #e1e6eb;border-radius:12px;padding:12px;margin-top:10px;background:#fff}.lvCard .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}.lvCard .m{font-size:14px;margin-top:4px;color:#33404d}.lvCard .a{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .dashHead{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
 .dashStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px}
 .dashStat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--sh-1)}
@@ -8154,11 +8156,18 @@ function lvRenderList(){
   const rows=lvRows(), tl=Object.fromEntries(LV_TYPES), w=lvCanWrite();
   const pc=Object.keys(lvList).filter(k=>lvEff(lvList[k])==='pending').length, pn=pc?`<p class="note" style="margin:0 0 8px;color:#b36b00;font-weight:600">⏳ დასამტკიცებელია: ${pc}</p>`:'';
   if(!rows.length){ box.innerHTML='<p class="note">ჩანაწერი ჯერ არ არის.</p>'; return; }
+  if(window.matchMedia("(max-width:700px)").matches){
+    box.innerHTML=pn+rows.map(r=>`<div class="lvCard"><div class="t"><span>${esc(r.empName||"")}</span><span>${esc(String(r.days))} დღე</span></div><div class="m">${esc(tl[r.type]||r.type)}<br>${lvFmtD(r.start)} – ${lvFmtD(r.end)}${r.type==="paid"?`<br>ბალანსი: ${fmt(num(r.balAfter))}`:""}</div><div class="a">${lvStatusCell(r)}<button class="btn ghost sm" onclick="lvPrint('${r.id}')">🖨 ფორმა</button>${w?`<button class="btn ghost sm" onclick="lvEdit('${r.id}')">✎</button><button class="btn ghost sm" onclick="lvDel('${r.id}')">✕</button>`:""}</div></div>`).join("");
+    return;
+  }
   box.innerHTML=pn+'<table style="width:100%;border-collapse:collapse;font-size:14px;min-width:640px"><tr style="text-align:left;color:#666"><th style="padding:6px 4px">თანამშრომელი</th><th>ტიპი</th><th>პერიოდი</th><th style="text-align:right">დღე</th><th style="text-align:right">ბალანსი</th><th>სტატუსი</th><th></th></tr>'+rows.map(r=>`<tr style="border-top:1px solid #e5e8ec"><td style="padding:8px 4px"><b>${esc(r.empName||"")}</b><div class="note" style="margin:0">${esc([r.dept,r.pos].filter(Boolean).join(" · "))}</div></td><td>${esc(tl[r.type]||r.type)}</td><td>${lvFmtD(r.start)} – ${lvFmtD(r.end)}</td><td style="text-align:right"><b>${esc(String(r.days))}</b></td><td style="text-align:right">${r.type==="paid"?fmt(num(r.balAfter)):"—"}</td><td>${lvStatusCell(r)}</td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="lvPrint('${r.id}')" title="ფორმის დაბეჭდვა / PDF">🖨</button>${w?` <button class="btn ghost sm" onclick="lvEdit('${r.id}')">✎</button> <button class="btn ghost sm" onclick="lvDel('${r.id}')">✕</button>`:""}</td></tr>`).join("")+'</table>';
 }
 function lvRenderEmps(){
   const box=$("#lvEmpList"); if(!box) return;
   const ids=Object.keys(lvEmps).sort((a,b)=>String(lvEmps[a].name).localeCompare(String(lvEmps[b].name),"ka")), y=new Date().getFullYear(), w=lvCanWrite();
+  if(ids.length&&window.matchMedia("(max-width:700px)").matches){
+    box.innerHTML=ids.map(k=>{ const e=lvEmps[k], b=lvBalance(k,y); return `<div class="lvCard"><div class="t"><span>${esc(e.name)}</span><span style="color:${b<0?"#b3261e":"#14532d"}">${fmt(b)}</span></div><div class="m">${esc([e.dept,e.pos].filter(Boolean).join(" · "))}<br>წლიური: ${e.annual===undefined?24:esc(String(e.annual))} · ბალანსი ${y}</div><div class="a">${e.sig?`<img src="${e.sig}" style="height:32px;max-width:120px;object-fit:contain">`:'<span class="note" style="margin:0">ხელმოწერა არ არის</span>'}${w?`<button class="btn ghost sm" onclick="lvEmpSig('${k}')">✍ ${e.sig?"შეცვლა":"დამატება"}</button>${e.sig?`<button class="btn ghost sm" onclick="lvEmpSigDel('${k}')">✕ ხელმოწ.</button>`:""}<button class="btn ghost sm" onclick="lvEmpEdit('${k}')">✎</button><button class="btn ghost sm" onclick="lvEmpDel('${k}')">✕</button>`:""}</div></div>`; }).join("");
+  } else
   box.innerHTML=ids.length?'<table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px"><tr style="text-align:left;color:#666"><th style="padding:6px 4px">თანამშრომელი</th><th>დეპარტამენტი / პოზიცია</th><th style="text-align:right">წლიური</th><th>ხელმოწერა</th><th style="text-align:right">ბალანსი '+y+'</th><th></th></tr>'+ids.map(k=>{ const e=lvEmps[k], b=lvBalance(k,y); return `<tr style="border-top:1px solid #e5e8ec"><td style="padding:8px 4px"><b>${esc(e.name)}</b></td><td>${esc([e.dept,e.pos].filter(Boolean).join(" · "))}</td><td style="text-align:right">${e.annual===undefined?24:esc(String(e.annual))}</td><td>${e.sig?`<img src="${e.sig}" style="height:30px;max-width:110px;object-fit:contain;vertical-align:middle">${w?` <button class="btn ghost sm" onclick="lvEmpSigDel('${k}')" title="ხელმოწერის წაშლა">✕</button>`:""}`:(w?`<button class="btn ghost sm" onclick="lvEmpSig('${k}')">✍ დამატება</button>`:"<span class=\"note\">—</span>")}${e.sig&&w?` <button class="btn ghost sm" onclick="lvEmpSig('${k}')">✎</button>`:""}</td><td style="text-align:right"><b style="color:${b<0?"#b3261e":"#14532d"}">${fmt(b)}</b></td><td style="white-space:nowrap">${w?`<button class="btn ghost sm" onclick="lvEmpEdit('${k}')">✎</button> <button class="btn ghost sm" onclick="lvEmpDel('${k}')">✕</button>`:""}</td></tr>`; }).join("")+'</table>':'<p class="note">თანამშრომლები ჯერ არ არის დამატებული.</p>';
   const add=$("#lvEmpAddBox"); if(add) add.style.display=w?"":"none";
 }
@@ -8218,7 +8227,7 @@ window.lvPrint=id=>{
   body{max-width:174mm;width:100%;margin:0 auto;padding:20px 14px}
   img{max-width:100%}
   @media print{body{max-width:none;padding:0}}
-  @media(max-width:600px){body{font-size:12px;padding:12px 10px}h1{font-size:16px;margin-bottom:14px}table{table-layout:fixed}td,th{padding:6px 2px;font-size:9.5px;overflow-wrap:break-word}table:nth-of-type(3) tr>*:first-child{width:27%}table:nth-of-type(3) tr>*:nth-child(2),table:nth-of-type(3) tr>*:nth-child(3){width:20%}.sig{gap:14px;margin-top:34px}.sig .box{height:62px}.sig .box img{height:52px;left:4px}.sig .lb,.sig .nm{font-size:11px}.sig .lb{min-height:30px}}
+  @media(max-width:600px){body{font-size:12px;padding:12px 10px}h1{font-size:16px;margin-bottom:14px}table{table-layout:fixed}td,th{padding:6px 2px;font-size:9.5px;overflow-wrap:break-word}table:nth-of-type(3) tr>*:first-child{width:27%}table:nth-of-type(3) tr>*:nth-child(2),table:nth-of-type(3) tr>*:nth-child(3){width:20%}.sig{gap:14px;margin-top:34px}.sig .box{height:62px}.sig .box img{height:52px;width:156px;left:0}.sig .lb,.sig .nm{font-size:11px}.sig .lb{min-height:30px}}
   h1{text-align:center;font-size:20px;margin:0 0 26px}
   table{width:100%;border-collapse:collapse;margin:0 0 18px}
   td,th{border:1px solid #333;padding:9px 10px;text-align:left;vertical-align:middle}
@@ -8227,7 +8236,7 @@ window.lvPrint=id=>{
   .sig{display:flex;margin-top:56px;gap:48px;page-break-inside:avoid}
   .sig .col{flex:1}.sig .lb{font-size:14px;font-weight:600}
   .sig .box{position:relative;height:76px;border-bottom:1px solid #111;margin-top:4px}
-  .sig .box img{position:absolute;left:12px;bottom:4px;height:66px}
+  .sig .box img{position:absolute;left:0;bottom:2px;height:72px;width:216px}
   .sig .nm{margin-top:7px;font-size:13px;line-height:1.5;min-height:46px}
   </style></head><body>
   <div style="text-align:center;margin-bottom:10px"><img src="${GZA_LOGO}" style="height:64px"></div>
@@ -8304,12 +8313,9 @@ function lvImgToSig(file){
       }
       x.putImageData(d,0,0);
       const pad=6; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
-      const cw=x1-x0+1, ch=y1-y0+1, k2=Math.min(600/cw,200/ch,1.6), ow=Math.max(1,Math.round(cw*k2)), oh=Math.max(1,Math.round(ch*k2));
-      const o=document.createElement("canvas"); const rot=ch>cw*1.25;
-      if(rot){ o.width=oh; o.height=ow; } else { o.width=ow; o.height=oh; }
-      const ox=o.getContext("2d"); ox.imageSmoothingQuality="high";
-      if(rot){ ox.translate(o.width,0); ox.rotate(Math.PI/2); }
-      ox.drawImage(c,x0,y0,cw,ch,0,0,ow,oh);
+      const cw=x1-x0+1, ch=y1-y0+1, rot=ch>cw*1.25, sw=rot?ch:cw, sh=rot?cw:ch, k2=Math.min(570/sw,180/sh,3);
+      const o=document.createElement("canvas"); o.width=600; o.height=200; const ox=o.getContext("2d"); ox.imageSmoothingQuality="high";
+      ox.translate(300,100); if(rot) ox.rotate(Math.PI/2); ox.drawImage(c,x0,y0,cw,ch,-cw*k2/2,-ch*k2/2,cw*k2,ch*k2);
       res(o.toDataURL("image/png"));
     };
     im.src=url;
@@ -8319,8 +8325,8 @@ function lvImgToSig(file){
 function lvSigModal(cfg){
   let m=$("#lvSigModal"); if(m) m.remove();
   m=document.createElement("div"); m.id="lvSigModal"; const mob=window.matchMedia("(max-width:700px)").matches; m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:"+(mob?"stretch":"center")+";justify-content:center;padding:"+(mob?"0":"12px")+";overflow:auto";
-  const fl=(cfg.fields||[]).map(f=>`<label class="f">${esc(f.label)}</label><input type="text" id="${f.id}" value="${esc(f.value||"")}" placeholder="${esc(f.ph||"")}" style="margin-bottom:10px">`).join("");
-  m.innerHTML=`<div style="background:#fff;${mob?"border-radius:0;width:100%;min-height:100%;display:flex;flex-direction:column;padding:12px":"border-radius:16px;width:min(620px,100%);padding:18px"};box-shadow:0 10px 40px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">${esc(cfg.title)}</h3><p class="note" style="margin:0 0 8px">${cfg.note||""}</p>${fl}<canvas id="lvSigCv" style="width:100%;${mob?"flex:1;min-height:220px":"height:230px"};border:1px dashed #9aa5b1;border-radius:10px;background:#fafbfc;touch-action:none;cursor:crosshair;display:block"></canvas><p class="note" style="margin:6px 0 0">${mob?"ხელმოწერა ჩაწერე თითით ველში (ტელეფონი დააბრუნე ჰორიზონტალურად, თუ გინდა მეტი ადგილი). ":""}ან ატვირთე ფურცელზე მოწერილის ფოტო.</p><div class="msg hidden" id="lvSigMsg" style="margin-top:8px"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="lvSigOk">${esc(cfg.okLabel||"✓ შენახვა")}</button><button class="btn ghost" type="button" id="lvSigUp">📷 ფოტოს ატვირთვა</button><button class="btn ghost" type="button" id="lvSigRot" title="ხელმოწერის 90° დატრიალება">↻ დატრიალება</button><button class="btn ghost" type="button" id="lvSigClr">გასუფთავება</button><button class="btn ghost" type="button" id="lvSigNo">გაუქმება</button></div><input type="file" id="lvSigFile" accept="image/*" style="display:none"></div>`;
+  const fl=(cfg.fields||[]).map(f=>`<label class="f">${esc(f.label)}</label><input type="text" id="${f.id}" value="${esc(f.value||"")}" placeholder="${esc(f.ph||"")}" style="margin-bottom:10px;width:100%;box-sizing:border-box">`).join("");
+  m.innerHTML=`<div style="background:#fff;${mob?"border-radius:0;width:100%;min-height:100%;display:flex;flex-direction:column;padding:12px":"border-radius:16px;width:min(620px,100%);padding:18px"};box-shadow:0 10px 40px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">${esc(cfg.title)}</h3><p class="note" style="margin:0 0 8px">${cfg.note||""}</p>${fl}<div style="position:relative;${mob?"flex:1;min-height:220px;display:flex":"height:230px"}"><canvas id="lvSigCv" style="width:100%;height:100%;border:1px solid #9aa5b1;border-radius:10px;background:#fafbfc;touch-action:none;cursor:crosshair;display:block"></canvas><div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:92%;max-height:90%;aspect-ratio:3/1;border:2px dashed #c3ccd6;border-radius:8px;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;color:#b5bec9;font-size:12px;padding-bottom:4px">ხელი მოაწერე ამ ჩარჩოში</div></div><p class="note" style="margin:6px 0 0">${mob?"ხელმოწერა ჩაწერე თითით ველში (ტელეფონი დააბრუნე ჰორიზონტალურად, თუ გინდა მეტი ადგილი). ":""}ან ატვირთე ფურცელზე მოწერილის ფოტო.</p><div class="msg hidden" id="lvSigMsg" style="margin-top:8px"></div><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="lvSigOk">${esc(cfg.okLabel||"✓ შენახვა")}</button><button class="btn ghost" type="button" id="lvSigUp">📷 ფოტოს ატვირთვა</button><button class="btn ghost" type="button" id="lvSigRot" title="ხელმოწერის 90° დატრიალება">↻ დატრიალება</button><button class="btn ghost" type="button" id="lvSigClr">გასუფთავება</button><button class="btn ghost" type="button" id="lvSigNo">გაუქმება</button></div><input type="file" id="lvSigFile" accept="image/*" style="display:none"></div>`;
   document.body.appendChild(m);
   const cv=$("#lvSigCv"), msg=$("#lvSigMsg"), dpr=Math.min(2.5,window.devicePixelRatio||1); { const rc=cv.getBoundingClientRect(); cv.width=Math.max(300,Math.round(rc.width*dpr)); cv.height=Math.max(150,Math.round(rc.height*dpr)); } const cx=cv.getContext("2d"); cx.lineWidth=4.6*dpr; cx.lineCap="round"; cx.lineJoin="round"; cx.strokeStyle="#1537a8";
   let drawing=false, dirty=false, lx=0, ly=0;
@@ -8347,8 +8353,8 @@ function lvSigModal(cfg){
     for(let Y=0;Y<cv.height;Y++) for(let X=0;X<cv.width;X++){ if(id0[(Y*cv.width+X)*4+3]>40){ if(X<bx0)bx0=X; if(X>bx1)bx1=X; if(Y<by0)by0=Y; if(Y>by1)by1=Y; } }
     if(bx1<0){ show(msg,"მოაწერე ხელი ველში ან ატვირთე ფოტო.","err"); return; }
     const pd=Math.round(6*dpr); bx0=Math.max(0,bx0-pd); by0=Math.max(0,by0-pd); bx1=Math.min(cv.width-1,bx1+pd); by1=Math.min(cv.height-1,by1+pd);
-    const cw2=bx1-bx0+1, ch2=by1-by0+1, kk=Math.min(600/cw2,200/ch2,1), out=document.createElement("canvas"); out.width=Math.max(1,Math.round(cw2*kk)); out.height=Math.max(1,Math.round(ch2*kk));
-    const ocx=out.getContext("2d"); ocx.imageSmoothingQuality="high"; ocx.drawImage(cv,bx0,by0,cw2,ch2,0,0,out.width,out.height);
+    const cw2=bx1-bx0+1, ch2=by1-by0+1, kk=Math.min(570/cw2,180/ch2,3), out=document.createElement("canvas"); out.width=600; out.height=200;
+    const ocx=out.getContext("2d"); ocx.imageSmoothingQuality="high"; ocx.drawImage(cv,bx0,by0,cw2,ch2,300-cw2*kk/2,100-ch2*kk/2,cw2*kk,ch2*kk);
     const sig=out.toDataURL("image/png");
     try{ await cfg.onOk(vals,sig); m.remove(); }catch(e){ show(msg,"ვერ შეინახა: "+(e.code||e.message),"err"); }
   };
