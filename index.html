@@ -8056,7 +8056,8 @@ function lvListen(){
   db.ref("leaveEmps").on("value",sn=>{ lvEmps=sn.val()||{}; lvRender(); },e=>console.warn("leaveEmps:",e&&e.code));
   db.ref("leaves").on("value",sn=>{ lvList=sn.val()||{}; lvRender(); },e=>console.warn("leaves:",e&&e.code));
 }
-function lvHeadShow(){ const h=$("#uHead"); if(!h) return; const t=lvSigner.name&&lvSigner.pos?lvSigner.pos+": "+lvSigner.name:""; h.textContent=t; h.classList.toggle("hidden",!t); }
+function lvPosClean(pos,name){ let t=String(pos||""); String(name||"").split(/\s+/).filter(w=>w.length>2).forEach(w=>{ t=t.split(w).join(" "); }); return t.replace(/[\s:,\-–—]+$/,"").replace(/^[\s:,\-–—]+/,"").replace(/\s{2,}/g," ").trim(); }
+function lvHeadShow(){ const h=$("#uHead"); if(!h) return; const pc=lvPosClean(lvSigner.pos,lvSigner.name), t=lvSigner.name&&pc?pc+": "+lvSigner.name:""; h.textContent=t; h.classList.toggle("hidden",!t); }
 function lvInit(){
   if(!me) return; lvListen();
   if(lvCanApprove()) db.ref("leaveSettings/signer").on("value",sn=>{ lvSigner=sn.val()||{}; lvHeadShow(); lvRender(); },e=>console.warn("signer:",e&&e.code));
@@ -8134,7 +8135,7 @@ window.lvDel=async id=>{ const r=lvList[id]; if(!r||!lvCanWrite()) return; if(!c
 window.lvSetStatus=async(id,st)=>{
   const r=lvList[id]; if(!r||!lvCanApprove()) return;
   const upd={}; upd["leaves/"+id+"/status"]=st;
-  if(st==="approved"){ upd["leaves/"+id+"/approvedSig"]=lvSigData||null; upd["leaves/"+id+"/approvedBy"]=me.uid; upd["leaves/"+id+"/approvedByName"]=me.name||""; upd["leaves/"+id+"/approvedSignerName"]=lvSigName||me.name||""; upd["leaves/"+id+"/approvedSignerPos"]=lvSigPos||null; upd["leaves/"+id+"/approvedAt"]=TS; }
+  if(st==="approved"){ upd["leaves/"+id+"/approvedSig"]=lvSigData||null; upd["leaves/"+id+"/approvedBy"]=me.uid; upd["leaves/"+id+"/approvedByName"]=me.name||""; upd["leaves/"+id+"/approvedSignerName"]=lvSigName||me.name||""; upd["leaves/"+id+"/approvedSignerPos"]=lvPosClean(lvSigPos,lvSigName||me.name)||null; upd["leaves/"+id+"/approvedAt"]=TS; }
   else { upd["leaves/"+id+"/approvedBy"]=null; upd["leaves/"+id+"/approvedByName"]=null; upd["leaves/"+id+"/approvedAt"]=null; upd["leaves/"+id+"/approvedSig"]=null; upd["leaves/"+id+"/approvedSignerName"]=null; upd["leaves/"+id+"/approvedSignerPos"]=null; }
   try{ await db.ref().update(upd); }catch(e){ alert("შეცდომა: "+(e.code||e.message)); }
 };
@@ -8229,7 +8230,7 @@ window.lvPrint=id=>{
   <table><tr><th style="width:38%">დასაქმებულის სახელი, გვარი</th><td>${esc(r.empName||"")}</td></tr><tr><th>დეპარტამენტი</th><td>${esc(r.dept||"")}</td></tr><tr><th>პოზიცია</th><td>${esc(r.pos||"")}</td></tr></table>
   <table><tr><th>შვებულების ტიპი</th><th class="c">ანაზღაურებადი</th><th class="c">არაანაზღაურებადი</th><th class="c">სხვა (Day Off)</th></tr><tr><th>შვებულების ტიპი</th><td class="c">${mark("paid")}</td><td class="c">${mark("unpaid")}</td><td class="c">${mark("other")}</td></tr></table>
   <table><tr><th>შვებულების ხანგრძლივობა:</th><th class="c">დაწყების თარიღი</th><th class="c">დასრულების თარიღი</th><th class="c">დღეების ოდენობა</th><th class="c">ბალანსი</th></tr><tr><th>შვებულების ხანგრძლივობა:</th><td class="c">${lvFmtD(r.start)}</td><td class="c">${lvFmtD(r.end)}</td><td class="c">${esc(String(r.days))}</td><td class="c">${r.type==="paid"?fmt(num(r.balAfter)):""}</td></tr></table>
-  <div class="sig"><div class="col"><div class="lb">დასაქმებული</div><div class="box"></div><div class="nm"><b>${esc(r.empName||"")}</b></div></div><div class="col"><div class="lb">${esc(lvEff(r)==='approved'?(r.approvedSignerPos||(lvSigner&&lvSigner.pos)||"დირექტორი"):"დირექტორი")}</div><div class="box">${r.approvedSig&&lvEff(r)==='approved'?`<img src="${r.approvedSig}">`:""}</div><div class="nm">${lvEff(r)==='approved'&&r.approvedAt?`<b>${esc(r.approvedSignerName||r.approvedByName||"")}</b><br><span style="font-size:12px;color:#14532d">დამტკიცებულია: ${dstr(r.approvedAt)}</span>`:""}</div></div></div>
+  <div class="sig"><div class="col"><div class="lb">დასაქმებული</div><div class="box"></div><div class="nm"><b>${esc(r.empName||"")}</b></div></div><div class="col"><div class="lb">${esc(lvEff(r)==='approved'?(lvPosClean(r.approvedSignerPos||(lvSigner&&lvSigner.pos),r.approvedSignerName)||"დირექტორი"):"დირექტორი")}</div><div class="box">${r.approvedSig&&lvEff(r)==='approved'?`<img src="${r.approvedSig}">`:""}</div><div class="nm">${lvEff(r)==='approved'&&r.approvedAt?`<b>${esc(r.approvedSignerName||r.approvedByName||"")}</b><br><span style="font-size:12px;color:#14532d">დამტკიცებულია: ${dstr(r.approvedAt)}</span>`:""}</div></div></div>
   <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
   w.document.close();
 };
