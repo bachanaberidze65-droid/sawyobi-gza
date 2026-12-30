@@ -1905,6 +1905,12 @@ section:not(.menuMode) > .appGridL{display:none}
         <div class="row" style="align-items:flex-end"><div style="max-width:160px"><label class="f">წელი</label><select id="lvYear" onchange="lvRenderList()"></select></div><div class="grow"><label class="f">თანამშრომელი</label><select id="lvFilt" onchange="lvRenderList()"></select></div><button class="btn ghost" type="button" onclick="lvExcel()">📥 Excel</button></div>
         <div id="lvList" style="margin-top:12px;overflow-x:auto"></div>
       </div>
+      <div class="card hidden" id="lvDelBox">
+        <h3>ხელმოწერა დირექტორის მაგივრად</h3>
+        <p class="note" style="margin:0 0 8px">აქ მითითებულ პირს შეუძლია დირექტორის მაგივრად შვებულებების დამტკიცება (ხელის მოწერა). ფორმაზე ჩაიწერება, რომ დამტკიცებულია დირექტორის მაგივრად. ხელმძღვანელის შეცვლისას ძველი ამოშალე და ახალი დაამატე.</p>
+        <div id="lvDelList"></div>
+        <div class="row" style="margin-top:10px;align-items:flex-end"><div class="grow"><select id="lvDelSel"></select></div><button class="btn" type="button" onclick="lvDelAdd()">➕ დამატება</button></div>
+      </div>
       <div class="card">
         <h3>თანამშრომლები და ბალანსი</h3>
         <p class="note" style="margin:0 0 10px">ბალანსი = საწყისი ბალანსი + წლიური შვებულება (ყოველ წელს) − გამოყენებული ანაზღაურებადი დღეები (დამტკიცებული).</p>
@@ -2381,6 +2387,7 @@ function startApp(){
     db.ref("beton").on("value",s=>{const b=s.val()||{};beton.grades=b.grades||{};beton.projects=b.projects||{};beton.objects=b.objects||{};beton.trucks=b.trucks||{};beton.loads=b.loads||{};beton.handovers=b.handovers||{};beton.handpeople=b.handpeople||{}; if(dashGroup==="beton") renderDash("beton");});
   }
   spStartListeners();
+  lvInit();
   db.ref(".info/connected").on("value",s=>{const el=$("#connState");if(el)el.textContent=s.val()?"დაკავშირებულია":"კავშირი გაწყვეტილია"});
 }
 
@@ -7169,7 +7176,6 @@ function spStartListeners(){
   on("weekalloc",v=>{spAllocs=v});
   on("units",v=>{spUnits=v});
   on("clientmeta",v=>{spCliMeta=v});
-  if(lvView()){ db.ref("leaveEmps").on("value",sn=>{ lvEmps=sn.val()||{}; lvRender(); },e=>console.warn("leaveEmps:",e&&e.code)); db.ref("leaves").on("value",sn=>{ lvList=sn.val()||{}; lvRender(); },e=>console.warn("leaves:",e&&e.code)); }
   if(spDocsView()) db.ref("septikDocsMeta").on("value",sn=>{ const v=sn.val()||{}; spDocsMeta=Object.keys(v).map(k=>({id:k,...v[k]})); spRenderDocs(); },e=>console.warn("septikDocsMeta:",e&&e.code));
 }
 function spProdIds(onlyActive){
@@ -8040,9 +8046,35 @@ window.spAuditRun=()=>{
 
 /* ---- შვებულებები ---- */
 let lvEmps={}, lvList={}, lvKind="paid", lvEditId="", lvDaysManual=false;
-const lvView=()=>me&&["admin","tanaadmini","bugalteri","director"].includes(me.role);
+const lvView=()=>me&&(["admin","tanaadmini","bugalteri","director"].includes(me.role)||me.leaveDel);
 const lvEff=r=>{ const st=r.status||"pending"; return st==="approved"&&!r.approvedBy?"pending":st; };
-const lvCanApprove=()=>me&&["admin","tanaadmini","director"].includes(me.role);
+const lvCanApprove=()=>me&&(["admin","tanaadmini","director"].includes(me.role)||me.leaveDel);
+const lvCanManageDel=()=>me&&["admin","tanaadmini","director"].includes(me.role);
+let lvDelegates={}, lvListening=false;
+function lvListen(){
+  if(lvListening||!lvView()) return; lvListening=true;
+  db.ref("leaveEmps").on("value",sn=>{ lvEmps=sn.val()||{}; lvRender(); },e=>console.warn("leaveEmps:",e&&e.code));
+  db.ref("leaves").on("value",sn=>{ lvList=sn.val()||{}; lvRender(); },e=>console.warn("leaves:",e&&e.code));
+}
+function lvInit(){
+  if(!me) return; lvListen();
+  db.ref("leaveSettings/delegates/"+me.uid).on("value",sn=>{
+    const v=!!sn.val(); if(v===!!me.leaveDel) return; me.leaveDel=v;
+    const b=document.querySelector('#navSrc button[data-v="spleave"]'), roleOk=["admin","tanaadmini","bugalteri","director"].includes(me.role);
+    if(b&&!roleOk) b.classList.toggle("hidden",!v);
+    if(!roleOk){ try{ buildGroupNav(); buildHome(); }catch(_){} }
+    if(v) lvListen(); lvRender();
+  },e=>{});
+  if(lvCanManageDel()) db.ref("leaveSettings/delegates").on("value",sn=>{ lvDelegates=sn.val()||{}; lvRenderDel(); },e=>console.warn("delegates:",e&&e.code));
+}
+function lvRenderDel(){
+  const box=$("#lvDelBox"); if(!box) return; box.classList.toggle("hidden",!lvCanManageDel());
+  const ids=Object.keys(lvDelegates), sel=$("#lvDelSel");
+  $("#lvDelList").innerHTML=ids.length?ids.map(k=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #e5e8ec"><b style="flex:1">${esc((lvDelegates[k]&&lvDelegates[k].name)||(users[k]&&users[k].name)||k)}</b><button class="btn ghost sm" onclick="lvDelRemove('${k}')">✕ ამოშლა</button></div>`).join(""):'<p class="note" style="margin:6px 0">ჯერ არავინ არის მითითებული.</p>';
+  if(sel){ const cur=sel.value; sel.innerHTML='<option value="">— აირჩიე მომხმარებელი —</option>'+Object.keys(users||{}).filter(k=>users[k]&&users[k].active!==false&&!lvDelegates[k]).sort((a,b)=>String(users[a].name||"").localeCompare(String(users[b].name||""),"ka")).map(k=>`<option value="${esc(k)}">${esc(users[k].name||k)}</option>`).join(""); sel.value=cur; }
+}
+window.lvDelAdd=async()=>{ const k=$("#lvDelSel").value; if(!k||!lvCanManageDel()) return; try{ await db.ref("leaveSettings/delegates/"+k).set({name:(users[k]&&users[k].name)||"",by:me.uid,at:TS}); }catch(e){ alert("შეცდომა: "+(e.code||e.message)); } };
+window.lvDelRemove=async k=>{ if(!lvCanManageDel()||!confirm("ამოვშალო უფლებამოსილება: "+((lvDelegates[k]&&lvDelegates[k].name)||k)+"?")) return; try{ await db.ref("leaveSettings/delegates/"+k).remove(); }catch(e){ alert("შეცდომა: "+(e.code||e.message)); } };
 const lvCanWrite=()=>me&&["admin","tanaadmini","bugalteri"].includes(me.role);
 const LV_TYPES=[["paid","ანაზღაურებადი"],["unpaid","არაანაზღაურებადი"],["other","სხვა (Day Off)"]];
 const LV_MONTHS=["იანვარი","თებერვალი","მარტი","აპრილი","მაისი","ივნისი","ივლისი","აგვისტო","სექტემბერი","ოქტომბერი","ნოემბერი","დეკემბერი"];
@@ -8101,7 +8133,7 @@ window.lvSave=async()=>{
   const rec={empId,empName:e.name,dept:e.dept||"",pos:e.pos||"",type:lvKind,start,end,days,mode:$("#lvMode").value,balBefore:before,balAfter:after,status:"pending",by:me.uid,at:TS};
   const b=$("#lvSave"); b.disabled=true;
   try{
-    if(lvEditId){ rec.editedBy=me.uid; rec.editedAt=TS; const old=lvList[lvEditId]||{}; rec.by=old.by||me.uid; rec.at=old.at||TS; rec.status=old.status||"pending"; if(old.approvedBy){ rec.approvedSig=old.approvedSig||null; rec.approvedBy=old.approvedBy; rec.approvedByName=old.approvedByName||""; rec.approvedAt=old.approvedAt||TS; } await db.ref("leaves/"+lvEditId).set(rec); }
+    if(lvEditId){ rec.editedBy=me.uid; rec.editedAt=TS; const old=lvList[lvEditId]||{}; rec.by=old.by||me.uid; rec.at=old.at||TS; rec.status=old.status||"pending"; if(old.approvedBy){ rec.approvedSig=old.approvedSig||null; rec.approvedBy=old.approvedBy; rec.approvedByName=old.approvedByName||""; if(old.approvedProxy) rec.approvedProxy=true; rec.approvedAt=old.approvedAt||TS; } await db.ref("leaves/"+lvEditId).set(rec); }
     else await db.ref("leaves").push(rec);
     show(msg,"✓ შეინახა: "+e.name+" · "+geoDate(start)+" – "+geoDate(end)+" · "+days+" დღე","ok"); lvReset();
   }catch(err){ show(msg,"შეცდომა: "+(err.code||err.message),"err"); }
@@ -8116,8 +8148,8 @@ window.lvDel=async id=>{ const r=lvList[id]; if(!r||!lvCanWrite()) return; if(!c
 window.lvSetStatus=async(id,st)=>{
   const r=lvList[id]; if(!r||!lvCanApprove()) return;
   const upd={}; upd["leaves/"+id+"/status"]=st;
-  if(st==="approved"){ upd["leaves/"+id+"/approvedSig"]=lvSigData||null; upd["leaves/"+id+"/approvedBy"]=me.uid; upd["leaves/"+id+"/approvedByName"]=me.name||""; upd["leaves/"+id+"/approvedAt"]=TS; }
-  else { upd["leaves/"+id+"/approvedBy"]=null; upd["leaves/"+id+"/approvedByName"]=null; upd["leaves/"+id+"/approvedAt"]=null; upd["leaves/"+id+"/approvedSig"]=null; }
+  if(st==="approved"){ upd["leaves/"+id+"/approvedSig"]=lvSigData||null; upd["leaves/"+id+"/approvedBy"]=me.uid; upd["leaves/"+id+"/approvedByName"]=me.name||""; upd["leaves/"+id+"/approvedProxy"]=(!["admin","tanaadmini","director"].includes(me.role)&&!!me.leaveDel)?true:null; upd["leaves/"+id+"/approvedAt"]=TS; }
+  else { upd["leaves/"+id+"/approvedBy"]=null; upd["leaves/"+id+"/approvedByName"]=null; upd["leaves/"+id+"/approvedAt"]=null; upd["leaves/"+id+"/approvedSig"]=null; upd["leaves/"+id+"/approvedProxy"]=null; }
   try{ await db.ref().update(upd); }catch(e){ alert("შეცდომა: "+(e.code||e.message)); }
 };
 function lvRows(){
@@ -8126,7 +8158,7 @@ function lvRows(){
 }
 function lvStatusCell(r){
   const st=lvEff(r), ap=lvCanApprove();
-  if(st==="approved") return `<span style="color:#14532d;font-weight:600">✓ დამტკიცებულია</span>${r.approvedAt?`<div class="note" style="margin:0">${esc(r.approvedByName||"")} · ${dstr(r.approvedAt)}</div>`:""}${ap?` <button class="btn ghost sm" onclick="if(confirm('დამტკიცება გაუქმდეს?'))lvSetStatus('${r.id}','pending')" title="დამტკიცების გაუქმება">↩</button>`:""}`;
+  if(st==="approved") return `<span style="color:#14532d;font-weight:600">✓ დამტკიცებულია</span>${r.approvedAt?`<div class="note" style="margin:0">${esc(r.approvedByName||"")}${r.approvedProxy?" (დირექტორის მაგივრად)":""} · ${dstr(r.approvedAt)}</div>`:""}${ap?` <button class="btn ghost sm" onclick="if(confirm('დამტკიცება გაუქმდეს?'))lvSetStatus('${r.id}','pending')" title="დამტკიცების გაუქმება">↩</button>`:""}`;
   if(st==="rejected") return `<span style="color:#b3261e;font-weight:600">✕ უარყოფილია</span>${ap?` <button class="btn ghost sm" onclick="lvSetStatus('${r.id}','pending')" title="დაბრუნება">↩</button>`:""}`;
   return ap?`<button class="btn sm" onclick="lvSign('${r.id}')">✍ ხელის მოწერა</button> <button class="btn ghost sm" onclick="if(confirm('უარვყო?'))lvSetStatus('${r.id}','rejected')">✕ უარყოფა</button>`:`<span style="color:#b36b00;font-weight:600">⏳ დასამტკიცებელია</span>`;
 }
@@ -8177,7 +8209,7 @@ function lvRender(){
   $("#lvFilt").innerHTML='<option value="">ყველა</option>'+ids.map(k=>`<option value="${esc(k)}">${esc(lvEmps[k].name)}</option>`).join(""); if(ids.includes(curF)) $("#lvFilt").value=curF;
   const ys=new Set([String(new Date().getFullYear())]); Object.keys(lvList).forEach(k=>ys.add(String(lvList[k].start).slice(0,4)));
   const cy=$("#lvYear").value||String(new Date().getFullYear()); $("#lvYear").innerHTML='<option value="">ყველა</option>'+Array.from(ys).sort().reverse().map(y=>`<option value="${y}">${y}</option>`).join(""); $("#lvYear").value=ys.has(cy)||cy===""?cy:String(new Date().getFullYear());
-  lvRenderForm(); lvRenderList(); lvRenderEmps();
+  lvRenderForm(); lvRenderList(); lvRenderEmps(); lvRenderDel();
   if(!$("#lvESince").value) $("#lvESince").value=new Date().getFullYear();
 }
 window.lvExcel=()=>{
@@ -8208,7 +8240,7 @@ window.lvPrint=id=>{
   <table><tr><th style="width:38%">დასაქმებულის სახელი, გვარი</th><td>${esc(r.empName||"")}</td></tr><tr><th>დეპარტამენტი</th><td>${esc(r.dept||"")}</td></tr><tr><th>პოზიცია</th><td>${esc(r.pos||"")}</td></tr></table>
   <table><tr><th>შვებულების ტიპი</th><th class="c">ანაზღაურებადი</th><th class="c">არაანაზღაურებადი</th><th class="c">სხვა (Day Off)</th></tr><tr><th>შვებულების ტიპი</th><td class="c">${mark("paid")}</td><td class="c">${mark("unpaid")}</td><td class="c">${mark("other")}</td></tr></table>
   <table><tr><th>შვებულების ხანგრძლივობა:</th><th class="c">დაწყების თარიღი</th><th class="c">დასრულების თარიღი</th><th class="c">დღეების ოდენობა</th><th class="c">ბალანსი</th></tr><tr><th>შვებულების ხანგრძლივობა:</th><td class="c">${lvFmtD(r.start)}</td><td class="c">${lvFmtD(r.end)}</td><td class="c">${esc(String(r.days))}</td><td class="c">${r.type==="paid"?fmt(num(r.balAfter)):""}</td></tr></table>
-  <div class="sig"><div>დასაქმებული<span></span></div><div>დირექტორი<div style="position:relative">${r.approvedSig&&lvEff(r)==='approved'?`<img src="${r.approvedSig}" style="position:absolute;left:10px;bottom:2px;height:64px">`:""}<span></span></div>${lvEff(r)==='approved'&&r.approvedAt?`<div style="margin-top:6px;font-size:12px;color:#14532d">დამტკიცებულია: ${esc(r.approvedByName||"")} · ${dstr(r.approvedAt)}</div>`:""}</div></div>
+  <div class="sig"><div>დასაქმებული<span></span></div><div>დირექტორი<div style="position:relative">${r.approvedSig&&lvEff(r)==='approved'?`<img src="${r.approvedSig}" style="position:absolute;left:10px;bottom:2px;height:64px">`:""}<span></span></div>${lvEff(r)==='approved'&&r.approvedAt?`<div style="margin-top:6px;font-size:12px;color:#14532d">დამტკიცებულია${r.approvedProxy?" დირექტორის მაგივრად":""}: ${esc(r.approvedByName||"")} · ${dstr(r.approvedAt)}</div>`:""}</div></div>
   <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
   w.document.close();
 };
