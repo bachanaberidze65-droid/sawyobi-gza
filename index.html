@@ -688,7 +688,7 @@ section:not(.menuMode) > .appGridL{display:none}
 
 <div id="app" class="hidden">
   <header>
-    <div class="brand" id="brandHome" style="cursor:pointer"><img id="brandLogo" alt="გზა" src=""><span>საწყობი <span style="font-family:var(--mono);font-size:11px;font-weight:400;color:#8fd6c9;opacity:.85">v127</span></span></div>
+    <div class="brand" id="brandHome" style="cursor:pointer"><img id="brandLogo" alt="გზა" src=""><span>საწყობი <span style="font-family:var(--mono);font-size:11px;font-weight:400;color:#8fd6c9;opacity:.85">v128</span></span></div>
     <div class="who">
       <span style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.25"><span style="display:flex;align-items:center;gap:10px"><span id="uName"></span><span class="chip" id="uRole"></span></span><span id="uHead" class="hidden" style="font-size:11.5px;color:#8fd6c9;margin-top:1px"></span></span>
       <button class="btn ghost sm hidden" id="btnSettings" style="border-color:#4a525e;color:#cfd5dc">⚙️ პარამეტრები</button>
@@ -1915,7 +1915,7 @@ section:not(.menuMode) > .appGridL{display:none}
       </div>
       <div class="card">
         <h3>თანამშრომლები და ბალანსი</h3>
-        <p class="note" style="margin:0 0 10px">ბალანსი = საწყისი ბალანსი + წლიური შვებულება (ყოველ წელს) − გამოყენებული ანაზღაურებადი დღეები (დამტკიცებული).</p>
+        <p class="note" style="margin:0 0 10px">ბალანსი = წლიური შვებულება − იმავე წელს გამოყენებული ანაზღაურებადი დღეები (დამტკიცებული). გამოუყენებელი დღეები მომდევნო წელს არ გადადის. საწყისი ბალანსი მხოლოდ „აღრიცხვა წლიდან“ მითითებულ პირველ წელს ემატება.</p>
         <div id="lvEmpList" style="overflow-x:auto"></div>
         <details class="spMore" id="lvEmpAddBox"><summary>➕ ახალი თანამშრომელი</summary>
           <div class="row" style="align-items:flex-start;margin-top:8px"><div class="grow"><label class="f">სახელი, გვარი</label><input type="text" id="lvEName"></div><div class="grow"><label class="f">დეპარტამენტი</label><input type="text" id="lvEDept"></div><div class="grow"><label class="f">პოზიცია</label><input type="text" id="lvEPos"></div></div>
@@ -8084,27 +8084,29 @@ function lvCalc(start,end){
   for(let t=a.getTime(); t<=b.getTime()&&g<800; t+=864e5,g++){ const d=new Date(t); cal++; const wd=d.getUTCDay(); if(wd!==0&&wd!==6&&!lvHolidays(d.getUTCFullYear()).has(lvIso(d))) work++; }
   return {cal,work,off:cal-work};
 }
+/* წლის უფლება: წლიური დღეები (+ საწყისი ნაშთი მხოლოდ აღრიცხვის პირველ წელს). ნაშთი მომდევნო წელს არ გადადის */
+function lvEnt(e,Y){ const since=parseInt(e.since,10); return (e.annual===undefined?24:num(e.annual))+((since&&since===Y)?num(e.opening):0); }
 function lvBalance(empId,year,excludeId){
   const e=lvEmps[empId]; if(!e) return null;
-  const since=parseInt(e.since,10)||year, Y=Math.max(year,since);
-  let used=0; Object.keys(lvList).forEach(k=>{ const r=lvList[k]; if(k===excludeId||r.empId!==empId||r.type!=="paid"||lvEff(r)!=="approved") return; const ry=parseInt(String(r.start).slice(0,4),10); if(ry>=since&&ry<=Y) used+=num(r.days); });
-  return num(e.opening)+(e.annual===undefined?24:num(e.annual))*(Y-since+1)-used;
+  const since=parseInt(e.since,10)||year, Y=year;
+  let used=0; Object.keys(lvList).forEach(k=>{ const r=lvList[k]; if(k===excludeId||r.empId!==empId||r.type!=="paid"||lvEff(r)!=="approved") return; const ry=parseInt(String(r.start).slice(0,4),10); if(ry===Y) used+=num(r.days); });
+  return lvEnt(e,Y)-used;
 }
 /* დაგეგმილი ბალანსი: დამტკიცებულ + მოლოდინში მყოფ ანაზღაურებად დღეებს ითვალისწინებს (ახალი ჩანაწერის გამოთვლისთვის) */
 function lvBalancePlan(empId,year,excludeId){
   const e=lvEmps[empId]; if(!e) return null;
-  const since=parseInt(e.since,10)||year, Y=Math.max(year,since);
-  let used=0; Object.keys(lvList).forEach(k=>{ const r=lvList[k]; if(k===excludeId||r.empId!==empId||r.type!=="paid"||lvEff(r)==="rejected") return; const ry=parseInt(String(r.start).slice(0,4),10); if(ry>=since&&ry<=Y) used+=num(r.days); });
-  return num(e.opening)+(e.annual===undefined?24:num(e.annual))*(Y-since+1)-used;
+  const since=parseInt(e.since,10)||year, Y=year;
+  let used=0; Object.keys(lvList).forEach(k=>{ const r=lvList[k]; if(k===excludeId||r.empId!==empId||r.type!=="paid"||lvEff(r)==="rejected") return; const ry=parseInt(String(r.start).slice(0,4),10); if(ry===Y) used+=num(r.days); });
+  return lvEnt(e,Y)-used;
 }
 /* ბალანსი კონკრეტული ჩანაწერის შემდეგ: ქრონოლოგიურად ყველა წინა (და ეს) ანაზღაურებადი, უარყოფილის გარეშე */
 function lvRecBal(r){
   if(!r||r.type!=="paid") return r?num(r.balAfter):0;
   const e=lvEmps[r.empId]; if(!e) return num(r.balAfter);
-  const Y=parseInt(String(r.start).slice(0,4),10), since=parseInt(e.since,10)||Y, YY=Math.max(Y,since);
+  const Y=parseInt(String(r.start).slice(0,4),10), since=parseInt(e.since,10)||Y;
   const key=x=>String(x.start)+"|"+String(x.at||0)+"|"+String(x.id||"");
-  let used=0; Object.keys(lvList).forEach(k=>{ const q=lvList[k]; if(q.empId!==r.empId||q.type!=="paid"||lvEff(q)==="rejected") return; const qy=parseInt(String(q.start).slice(0,4),10); if(qy<since||qy>YY) return; if(q.id===r.id||key(q)<=key(r)) used+=num(q.days); });
-  return num(e.opening)+(e.annual===undefined?24:num(e.annual))*(YY-since+1)-used;
+  let used=0; Object.keys(lvList).forEach(k=>{ const q=lvList[k]; if(q.empId!==r.empId||q.type!=="paid"||lvEff(q)==="rejected") return; const qy=parseInt(String(q.start).slice(0,4),10); if(qy!==Y) return; if(q.id===r.id||key(q)<=key(r)) used+=num(q.days); });
+  return lvEnt(e,Y)-used;
 }
 /* თანამშრომლის ბალანსი: მიმდინარე წელი + მომავალი წლის დამტკიცებული შვებულებების შემდეგ */
 function lvEmpBalHtml(k,y){
